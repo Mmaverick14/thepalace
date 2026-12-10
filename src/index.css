@@ -1,29 +1,103 @@
 @import "tailwindcss";
 
+/* Neonová paleta. Názvy tříd (gold, smoke, line) zůstávají kvůli stávajícímu kódu. */
 @theme {
-  --color-night: #060606;
-  --color-panel: #141416;
-  --color-line: #2c2a26;
-  --color-gold: #c9a227;
-  --color-champagne: #efe6cc;
-  --color-smoke: #a39e92;
-  --font-display: "Bodoni Moda", Didot, serif;
-  --font-body: "Figtree", system-ui, sans-serif;
+  --color-gold: #ff4fd8;     /* hlavní neon (růžová) */
+  --color-smoke: #a99fc9;    /* tlumený text */
+  --color-line: #2b1f4d;     /* jemné linky */
+  --color-cyan-neon: #3de8ff;
+  --font-display: "Unbounded", "Segoe UI", sans-serif;
+  --font-sans: "Outfit", system-ui, sans-serif;
 }
 
 @layer base {
-  html { scroll-behavior: smooth; color-scheme: dark; }
-  body { @apply bg-night text-champagne font-body antialiased; }
-  h1, h2, h3 { @apply font-display; }
-  :focus-visible { outline: 2px solid var(--color-gold); outline-offset: 3px; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: var(--font-sans);
+    color: #f4f0ff;
+    background-color: #07040f;
+    background-image:
+      radial-gradient(60rem 40rem at 15% -10%, rgba(139, 61, 255, 0.28), transparent 60%),
+      radial-gradient(50rem 40rem at 100% 10%, rgba(255, 79, 216, 0.18), transparent 60%),
+      radial-gradient(50rem 40rem at 50% 110%, rgba(61, 232, 255, 0.12), transparent 60%);
+    background-attachment: fixed;
+  }
+  h1, h2, h3 {
+    font-family: var(--font-display);
+    font-weight: 500;
+    letter-spacing: -0.02em;
+  }
+  h1 {
+    background: linear-gradient(90deg, #ff4fd8, #a56bff 55%, #3de8ff);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter: drop-shadow(0 0 18px rgba(255, 79, 216, 0.35));
+  }
+  h2 { text-shadow: 0 0 18px rgba(165, 107, 255, 0.45); }
+  a { transition: color .2s, text-shadow .2s; }
+  nav a:hover { color: #fff; text-shadow: 0 0 10px #ff4fd8; }
+  ::selection { background: #ff4fd8; color: #07040f; }
 }
 
-@layer components {
-  .btn { @apply inline-block cursor-pointer rounded-full bg-gold px-6 py-3 font-semibold text-night hover:brightness-110 disabled:opacity-50; }
-  .btn-line { @apply inline-block rounded-full border border-gold px-6 py-3 text-gold hover:bg-gold/10; }
-  .field { @apply mt-1 w-full rounded-md border border-line bg-panel px-3 py-3 text-champagne focus:border-gold; }
-  /* klenba paláce: dvojitý zlatý oblouk */
-  .arch { @apply rounded-t-full border border-b-0 border-gold; box-shadow: inset 0 0 0 10px var(--color-night), inset 0 0 0 11px rgb(201 162 39 / .45); }
+/* Neonový oblouk kolem hero sekce a přihlášení */
+.arch {
+  position: relative;
+  border: 1px solid rgba(255, 79, 216, 0.7);
+  border-radius: 999px 999px 0 0;
+  background: linear-gradient(180deg, rgba(139, 61, 255, 0.14), rgba(7, 4, 15, 0.6));
+  box-shadow:
+    0 0 0 1px rgba(61, 232, 255, 0.25),
+    0 0 28px rgba(255, 79, 216, 0.45),
+    0 0 80px rgba(139, 61, 255, 0.35),
+    inset 0 0 40px rgba(139, 61, 255, 0.2);
 }
 
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+.btn, .btn-line {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  padding: 0.8rem 1.6rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform .15s, box-shadow .2s, background .2s;
+}
+.btn {
+  color: #fff;
+  border: 0;
+  background: linear-gradient(90deg, #ff4fd8, #8b3dff);
+  box-shadow: 0 0 22px rgba(255, 79, 216, 0.55);
+}
+.btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 0 34px rgba(255, 79, 216, 0.85), 0 0 60px rgba(139, 61, 255, 0.5);
+}
+.btn:disabled { opacity: .6; cursor: wait; }
+.btn-line {
+  color: #3de8ff;
+  background: transparent;
+  border: 1px solid #3de8ff;
+  box-shadow: 0 0 14px rgba(61, 232, 255, 0.3), inset 0 0 14px rgba(61, 232, 255, 0.1);
+}
+.btn-line:hover { box-shadow: 0 0 26px rgba(61, 232, 255, 0.6), inset 0 0 18px rgba(61, 232, 255, 0.2); }
+
+.field {
+  display: block;
+  width: 100%;
+  margin-top: 0.35rem;
+  padding: 0.65rem 0.85rem;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--color-line);
+  border-radius: 0.75rem;
+  outline: none;
+  transition: border-color .2s, box-shadow .2s;
+}
+.field:focus {
+  border-color: #ff4fd8;
+  box-shadow: 0 0 0 3px rgba(255, 79, 216, 0.2), 0 0 18px rgba(255, 79, 216, 0.35);
+}
+select.field option { background: #12091f; color: #fff; }
