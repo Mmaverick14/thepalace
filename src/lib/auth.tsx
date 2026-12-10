@@ -34,7 +34,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       supabase.from("profiles").select("full_name, active, positions(name)").eq("id", uid).single(),
       supabase.rpc("my_permissions"),
     ]).then(([p, r]) => {
-      if (alive) setData({ uid, profile: p.data as unknown as Profile, perms: (r.data as string[]) ?? [] });
+      if (alive) setData({ uid, profile: p.data as unknown as Profile | null, perms: (r.data as string[]) ?? [] });
     });
     return () => { alive = false; };
   }, [uid]);
