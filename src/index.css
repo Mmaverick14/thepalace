@@ -1,0 +1,29 @@
+@import "tailwindcss";
+
+@theme {
+  --color-night: #060606;
+  --color-panel: #141416;
+  --color-line: #2c2a26;
+  --color-gold: #c9a227;
+  --color-champagne: #efe6cc;
+  --color-smoke: #a39e92;
+  --font-display: "Bodoni Moda", Didot, serif;
+  --font-body: "Figtree", system-ui, sans-serif;
+}
+
+@layer base {
+  html { scroll-behavior: smooth; color-scheme: dark; }
+  body { @apply bg-night text-champagne font-body antialiased; }
+  h1, h2, h3 { @apply font-display; }
+  :focus-visible { outline: 2px solid var(--color-gold); outline-offset: 3px; }
+}
+
+@layer components {
+  .btn { @apply inline-block cursor-pointer rounded-full bg-gold px-6 py-3 font-semibold text-night hover:brightness-110 disabled:opacity-50; }
+  .btn-line { @apply inline-block rounded-full border border-gold px-6 py-3 text-gold hover:bg-gold/10; }
+  .field { @apply mt-1 w-full rounded-md border border-line bg-panel px-3 py-3 text-champagne focus:border-gold; }
+  /* klenba paláce: dvojitý zlatý oblouk */
+  .arch { @apply rounded-t-full border border-b-0 border-gold; box-shadow: inset 0 0 0 10px var(--color-night), inset 0 0 0 11px rgb(201 162 39 / .45); }
+}
+
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
