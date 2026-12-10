@@ -1,6 +1,6 @@
 import { Navigate } from "react-router-dom";
-import { supabase } from "../../lib/supabase";
 import { useAuth } from "../../lib/auth";
+import { supabase } from "../../lib/supabase";
 
 export default function Portal() {
   const { loading, session, profile } = useAuth();
@@ -15,7 +15,9 @@ export default function Portal() {
           ? `Pozice: ${profile.positions?.name ?? "nepřidělena"}. Sekce portálu přibudou v další části.`
           : "Váš účet zatím není aktivní. Požádejte vedení o schválení."}
       </p>
-      <button onClick={() => supabase.auth.signOut()} className="btn-line mt-8">Odhlásit se</button>
+      <button onClick={() => supabase.auth.signOut()} className="btn-line mt-8">
+        Odhlásit se
+      </button>
     </main>
   );
 }
