@@ -163,6 +163,16 @@
     </div>
   </div>
 </div>
+<div class="modal" id="icModal" hidden role="dialog" aria-modal="true" aria-labelledby="icT">
+  <div class="login">
+    <h2 id="icT">Vítej v The Palace</h2>
+    <p class="lead" style="margin-bottom:0">Než začneš, napiš své IC jméno. Zobrazí se v týmu na webu i ve všech hlášeních.</p>
+    <label for="icIn">IC jméno a příjmení</label>
+    <input id="icIn" autocomplete="off" onkeydown="if(event.key==='Enter')saveIc()">
+    <p class="msg" id="icMsg" role="alert"></p>
+    <button class="btn" onclick="saveIc()">Uložit a pokračovat</button>
+  </div>
+</div>
 <input type="file" id="fileIn" accept="image/*" hidden>
 <script>
 var SUPABASE_URL='https://cufbeahjechwpyvldztr.supabase.co';
@@ -195,7 +205,7 @@ async function setKey(key,value,ign){
 /* navigation */
 function showSite(){document.body.classList.remove('in')}
 function openZone(e){e.preventDefault();document.body.classList.add('in');window.scrollTo(0,0)}
-function logout(clear){if(clear){S=null;isMgr=false;localStorage.removeItem('palace_s');$('panel').style.display='none';$('loginBox').style.display='block'}showSite()}
+function logout(clear){if(clear){$('icModal').hidden=true;S=null;isMgr=false;localStorage.removeItem('palace_s');$('panel').style.display='none';$('loginBox').style.display='block'}showSite()}
 
 /* login */
 async function login(){
@@ -215,6 +225,7 @@ async function enter(){
   document.querySelectorAll('.mgr').forEach(function(e){e.hidden=!isMgr});
   await setKey('palace_user:'+u.id,{id:u.id,name:(u.email||'').split('@')[0],ic:md.name||'',position:md.position||'Zaměstnanec'},true).catch(function(){});
   me=(await getKey('palace_user:'+u.id))||{};setWho();
+  if(!me.ic){$('icIn').value=md.name||'';$('icModal').hidden=false;$('icIn').focus()}
   var w=await getKey('palace_webhook');webhook=(typeof w==='string'&&w)||WEBHOOK_FALLBACK;
   if(isMgr)fmKey=(await getKey('palace_fivemanage'))||'';
   await loadMenu();loadAnn();go('dash')}
@@ -388,6 +399,13 @@ function drawDash(){
   var L6=d.mine.slice().sort(function(a,b){return b.ts-a.ts}).slice(0,6);
   $('lastTbl').innerHTML=L6.length?'<tr><th>ID</th><th>Zaměstnanec</th><th>Položka</th><th>Částka</th><th>Čas</th></tr>'+L6.map(function(x){return '<tr><td class="g">#'+String(x.ts).slice(-5)+'</td><td>'+esc(x.name)+'</td><td>'+esc(x.item)+(x.qty>1?' ×'+x.qty:'')+'</td><td>'+money(x.amount)+'</td><td>'+ago(x.ts)+'</td></tr>'}).join(''):'<tr><td class="empty">Zatím žádné prodeje.</td></tr>';
   $('board').innerHTML=B.length?B.slice(0,5).map(function(b,i){return '<div class="brow"><span class="av">'+esc(ini(b.n))+'</span><div><b>'+esc(b.n)+'</b><small>#'+(i+1)+'</small></div><span class="g">'+money(b.t)+'</span></div>'}).join(''):'<p class="empty">Zatím žádná data.</p>'}
+/* první přihlášení: IC jméno */
+async function saveIc(){var v=$('icIn').value.trim(),m=$('icMsg');m.className='msg';
+  if(v.length<3){m.className='msg err';m.textContent='Zadej své IC jméno (alespoň 3 znaky).';return}
+  try{var p=Object.assign({id:S.user.id,name:(S.user.email||'').split('@')[0],position:'Zaměstnanec'},me,{ic:v});
+    await setKey('palace_user:'+S.user.id,p);me=p;setWho();$('icModal').hidden=true;loadTeam()}
+  catch(e){m.className='msg err';m.textContent=e.message}}
+
 /* vedení */
 var mg=null;
 async function delKey(k){var r=await rest('?key=eq.'+encodeURIComponent(k),{method:'DELETE',headers:H()});if(!r.ok)throw new Error('Smazání selhalo ('+r.status+').')}
