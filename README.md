@@ -1,42 +1,21 @@
-# The Palace – starter project
+# THE PALACE — AFTER DARK
 
-Základ veřejného webu a serverové aplikace pro FiveM podnik The Palace.
-
-## Požadavky
-- Node.js 20 nebo novější
-- npm
+Veřejný webový vizuální prototyp pro FiveM RP podnik The Palace.
 
 ## Spuštění
-1. Rozbal projekt.
-2. Otevři složku ve VS Code.
-3. V terminálu spusť `npm install`.
-4. Zkopíruj `.env.example` jako `.env`.
-5. Vygeneruj dlouhý náhodný `SESSION_SECRET`.
-6. Pro lokální náhled spusť `npm run dev`.
-7. Otevři `http://localhost:3000`.
+1. Rozbal ZIP.
+2. Otevři složku `the-palace-nightlife` ve VS Code.
+3. Otevři `index.html` v prohlížeči (ideálně přes rozšíření Live Server).
 
-## Discord OAuth konfigurace
-V Discord Developer Portal vytvoř OAuth2 aplikaci a nastav redirect URL přesně podle `DISCORD_REDIRECT_URI`.
-Doplň do `.env`:
-- `DISCORD_CLIENT_ID`
-- `DISCORD_CLIENT_SECRET`
-- `DISCORD_REDIRECT_URI`
-- `DISCORD_GUILD_ID`
-- `DISCORD_ALLOWED_ROLE_IDS` (ID rolí oddělená čárkou)
+Není potřeba Node.js ani instalace balíčků.
 
-Pro mapování konkrétních Discord rolí na interní oprávnění přidej `DISCORD_ROLE_MAP` ve formátu:
-`ROLE_ID:Owner,ROLE_ID:Manager,ROLE_ID:Employee`
-Příkladové názvy jsou pouze ilustrativní; použij skutečná ID rolí ze serveru The Palace.
-OAuth scopes jsou `identify` a `guilds.members.read`. Uživatel musí být členem nastaveného Discord serveru a mít jednu z povolených rolí.
+## Co prototyp obsahuje
+- responzivní veřejnou homepage,
+- navigaci a sekce Experience, Menu, Events, VIP, Reservations a Contact,
+- mobilní navigaci,
+- ukázkový rezervační formulář s validací a potvrzovací hláškou.
 
-## Důležité před nasazením
-- Nepoužívej výchozí MemoryStore pro produkční Express sessions; nastav trvalé session úložiště.
-- Použij HTTPS a bezpečné cookies.
-- Doplň CSRF ochranu pro formuláře měnící data.
-- Doplň validaci vstupů a serverové oprávnění pro každý administrační endpoint.
-- Připrav zálohování databáze a audit citlivých změn.
-- Nikdy nevkládej Discord Client Secret do frontendového JavaScriptu.
-- Rezervace a objednávky v tomto základu jsou pouze počáteční endpointy; jejich administrační workflow a Discord notifikace je nutné doprogramovat.
+## Důležité
+Formulář je zatím pouze frontendová ukázka. Neodesílá rezervace na server, do Discordu ani do databáze. Fotografie a fonty se načítají z externích služeb (Unsplash a Google Fonts), takže pro jejich zobrazení je potřeba internet.
 
-## Aktuální stav
-Je připravený veřejný prezentační web, Discord OAuth základ, databázové tabulky a několik chráněných API endpointů. Zaměstnanecký a management dashboard, plná správa dat, objednávkový formulář, Discord webhooky a produkční session store jsou další vývojové kroky.
+Interní portál není součástí této první fáze. Bude navržen jako samostatná aplikace navazující na vizuální identitu The Palace.
