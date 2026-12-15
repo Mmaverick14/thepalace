@@ -110,7 +110,7 @@ async function poll(){if(!S||!document.body.classList.contains('in')||document.h
 setInterval(poll,45000);setTimeout(poll,4000);
 
 /* ===== odstranění zdvojených prvků (když se public.js načte dvakrát) + FAQ ===== */
-function dedupe(){['#faq','.marq','#hstat','#mbar','#mtools','a[href="#faq"]'].forEach(function(q){var n=document.querySelectorAll(q);for(var i=1;i<n.length;i++)n[i].remove()})}
+function dedupe(){['#faq','.marq','#hstat','#mbar','#mtools','a[href="#faq"]','#shiftCard','#xstats','#toasts','#cmdk','.me .btn[onclick="cmdOpen()"]'].forEach(function(q){var n=document.querySelectorAll(q);for(var i=1;i<n.length;i++)n[i].remove()})}
 function faqInit(){dedupe();var f=document.querySelector('#faq .faq');if(!f||f.dataset.v5)return;f.dataset.v5=1;
   f.addEventListener('toggle',function(e){if(e.target.open)f.querySelectorAll('details[open]').forEach(function(d){if(d!==e.target)d.open=false})},true);
   f.insertAdjacentHTML('afterend','<p class="faqcta">Nenašel jsi odpověď? <a class="g" href="#kontakt">Zeptej se v rezervačním formuláři</a>.</p>')}
