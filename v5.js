@@ -88,13 +88,13 @@ $('sRep').onclick=async function(){var l=(await mySales())[0];if(!l)return toast
 $('sUndo').onclick=async function(){var l=(await mySales())[0];
   if(!l||Date.now()-l.ts>6e5)return toast('Není co vracet. Jde jen prodej mladší 10 minut.','err');
   if(!confirm('Vrátit prodej: '+l.item+' ('+money(l.amount)+')?'))return;
-  try{await delKey('sale:'+l.ts+':'+l.uid);toast('Prodej vrácen.');hook('Tržba vrácena',0xe5646f,[{name:'Zaměstnanec',value:l.name,inline:true},{name:'Položka',value:l.item,inline:true},{name:'Částka',value:money(l.amount),inline:true}],'sale');if(dashData)loadDash()}
+  try{await delKey('sale:'+l.ts+':'+l.uid);toast('Prodej vrácen.');hook('Tržba vrácena',0xe5646f,[{name:'Zaměstnanec',value:l.name,inline:true},{name:'Položka',value:l.item,inline:true},{name:'Částka',value:money(l.amount),inline:true}],'sale');personalPost({title:'Tržba vrácena',color:0xe5646f,fields:[{name:'Položka',value:l.item,inline:true},{name:'Částka',value:money(l.amount),inline:true}]},true);if(dashData)loadDash()}
   catch(e){toast(e.message,'err')}};
 sf.addEventListener('keydown',function(e){if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();sf.requestSubmit()}});
 
 /* plovoucí tlačítko na mobilu */
 document.body.insertAdjacentHTML('beforeend','<button type="button" class="btn" id="fab" onclick="go(\'sale\')">+ Tržba</button>');
-var _go5=go;go=function(t){_go5(t);$('fab').hidden=(t==='sale')};
+var _go5=go;go=function(t){_go5(t);$('fab').hidden=(t==='sale');if(t==='team')startHk()};
 
 /* automatická obnova + upozornění */
 var snap=null,lastAnn=null;
@@ -108,4 +108,54 @@ async function poll(){if(!S||!document.body.classList.contains('in')||document.h
     if($('p-dash').classList.contains('on'))loadDash();
   }catch(e){}}
 setInterval(poll,45000);setTimeout(poll,4000);
+
+/* ===== odstranění zdvojených prvků (když se public.js načte dvakrát) + FAQ ===== */
+function dedupe(){['#faq','.marq','#hstat','#mbar','#mtools','a[href="#faq"]'].forEach(function(q){var n=document.querySelectorAll(q);for(var i=1;i<n.length;i++)n[i].remove()})}
+function faqInit(){dedupe();var f=document.querySelector('#faq .faq');if(!f||f.dataset.v5)return;f.dataset.v5=1;
+  f.addEventListener('toggle',function(e){if(e.target.open)f.querySelectorAll('details[open]').forEach(function(d){if(d!==e.target)d.open=false})},true);
+  f.insertAdjacentHTML('afterend','<p class="faqcta">Nenašel jsi odpověď? <a class="g" href="#kontakt">Zeptej se v rezervačním formuláři</a>.</p>')}
+function faqPrice(){var i=(site.info||[]).filter(function(x){return /vstup/i.test(x.l)})[0],p=document.querySelector('#faq details:nth-child(3) p');
+  if(i&&p)p.textContent='Vstupné je '+i.v+'. Ceny drinků a VIP najdeš v ceníku.'}
+var _rs5=renderSite;renderSite=function(){_rs5();dedupe();faqPrice()};
+var _rm6=renderMenu;renderMenu=function(){_rm6();dedupe()};
+faqInit();faqPrice();
+
+/* ===== osobní Discord kanál zaměstnance (klíč palace_hook:<uid>) ===== */
+var myHook=null,_hu=hookUrl;
+async function loadMyHook(){if(myHook===null&&S){var h=await getKey('palace_hook:'+S.user.id);myHook=(typeof h==='string'&&okHook(h))?h:''}return myHook}
+hookUrl=function(k){var u=_hu(k);return(!u&&k==='sale'&&myHook)?myHook:u};
+async function personalPost(o,force){
+  try{var u=await loadMyHook();if(!u)return;if(!force&&_hu('sale')===u)return;
+    var t0=new Date();t0.setHours(0,0,0,0);var f=o.fields.slice();
+    if(!force){var td=0;(await list('sale:')).forEach(function(r){if(r&&r.uid===S.user.id&&r.ts>=+t0)td+=Number(r.amount)||0});f.push({name:'Dnes celkem',value:money(td),inline:true})}
+    var r=await fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:'The Palace',allowed_mentions:{parse:[]},embeds:[{title:o.title,color:o.color,fields:[{name:'Zaměstnanec',value:myName(),inline:true}].concat(f),timestamp:new Date().toISOString()}]})});
+    if(!r.ok)throw new Error('Discord odmítl zprávu ('+r.status+').')}
+  catch(e){toast('Do tvého Discord kanálu se tržba neodeslala: '+e.message,'err')}}
+var _sk=setKey;setKey=async function(key,value,ign){
+  await _sk(key,value,ign);
+  if(/^sale:/.test(key)&&value&&S&&value.uid===S.user.id){await loadMyHook();
+    var f=[{name:'Položka',value:String(value.item),inline:true},{name:'Množství',value:String(value.qty),inline:true},{name:'Částka',value:money(value.amount),inline:true}];
+    if(value.customer)f.push({name:'Zákazník',value:String(value.customer).slice(0,200),inline:true});
+    if(value.note)f.push({name:'Poznámka',value:String(value.note).slice(0,500)});
+    personalPost({title:'Tržba',color:0xc9a45c,fields:f})}};
+
+/* UI v záložce Tým */
+$('p-team').insertAdjacentHTML('beforeend','<div id="hkBox" class="hkbox"><h3>Discord kanál zaměstnance</h3><p class="sub">Tržby, které si zaměstnanec zapíše, se pošlou i do jeho vlastního kanálu. Webhook vytvoříš v nastavení kanálu: Integrace, Webhooky, Nový webhook, Kopírovat URL.</p>'+
+ '<label for="hkSel">Zaměstnanec</label><select id="hkSel"></select><label for="hkIn">Webhook jeho kanálu</label><input id="hkIn" placeholder="https://discord.com/api/webhooks/..." autocomplete="off">'+
+ '<p class="msg" id="hkMsg" role="status"></p><button type="button" class="btn" id="hkSave">Uložit kanál</button> <button type="button" class="btn ghost" id="hkTest">Poslat zkušební zprávu</button></div>');
+var hkP=[];
+async function hkLoad(){var id=$('hkSel').value;$('hkIn').value=id?((await getKey('palace_hook:'+id))||''):'';$('hkMsg').textContent=''}
+async function startHk(){hkP=(await list('palace_user:')).filter(function(p){return p&&p.id&&(isMgr||p.id===S.user.id)});
+  $('hkSel').innerHTML=hkP.map(function(p){return '<option value="'+esc(p.id)+'"'+(p.id===S.user.id?' selected':'')+'>'+esc(p.ic||p.name)+'</option>'}).join('');
+  $('hkSel').parentNode;$('hkSel').previousElementSibling.hidden=$('hkSel').hidden=!isMgr;hkLoad()}
+$('hkSel').addEventListener('change',hkLoad);
+$('hkSave').onclick=async function(){var m=$('hkMsg'),u=$('hkIn').value.trim();m.className='msg';
+  if(u&&!okHook(u)){m.className='msg err';m.textContent='Webhook musí být odkaz z Discordu (https://discord.com/api/webhooks/...).';return}
+  try{await _sk('palace_hook:'+$('hkSel').value,u);if($('hkSel').value===S.user.id)myHook=u;m.className='msg ok';m.textContent=u?'Kanál uložen.':'Kanál odebrán.'}
+  catch(e){m.className='msg err';m.textContent=e.message}};
+$('hkTest').onclick=async function(){var m=$('hkMsg'),u=$('hkIn').value.trim();m.className='msg';
+  if(!u||!okHook(u)){m.className='msg err';m.textContent='Vlož platný webhook.';return}
+  try{var r=await fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:'The Palace',content:'Zkušební zpráva: sem budou chodit tržby zaměstnance.'})});
+    if(!r.ok)throw new Error('Discord odmítl zprávu ('+r.status+').');m.className='msg ok';m.textContent='Zkušební zpráva odeslána.'}
+  catch(e){m.className='msg err';m.textContent=e.message}};
 })();
