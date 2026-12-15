@@ -1,0 +1,56 @@
+/* ===== public.css: hlavní stránka ===== */
+.hstat{display:inline-flex;align-items:center;gap:.6rem;border:1px solid var(--line);background:rgba(7,7,7,.6);border-radius:999px;padding:.4rem 1rem;font-size:.9rem;margin-bottom:1.2rem;color:#cfcfcf}
+.hstat i{width:9px;height:9px;border-radius:50%;background:var(--mute)}
+.hstat.open i{background:var(--ok);box-shadow:0 0 0 0 rgba(53,201,138,.6);animation:pu 2s infinite}
+.hstat.closed i{background:var(--gold)}
+@keyframes pu{70%{box-shadow:0 0 0 9px rgba(53,201,138,0)}100%{box-shadow:0 0 0 0 rgba(53,201,138,0)}}
+
+.marq{overflow:hidden;border-block:1px solid var(--line);margin:1.4rem 0;padding:.9rem 0;white-space:nowrap;mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
+.marq div{display:inline-block;animation:mq 28s linear infinite;font:600 1.5rem var(--serif);color:var(--gold);letter-spacing:.08em}
+.marq span{margin:0 1.6rem;opacity:.85}
+.marq span:nth-child(even){color:var(--mute)}
+@keyframes mq{to{transform:translateX(-50%)}}
+
+/* ceník: filtr */
+#mtools{display:flex;gap:.8rem;flex-wrap:wrap;align-items:center;margin-bottom:.6rem}
+#mtools .chips{display:flex;gap:.5rem;flex-wrap:wrap;flex:1}
+.fc{background:none;border:1px solid var(--line);color:var(--mute);border-radius:999px;padding:.4rem 1rem;font:500 .9rem var(--sans);cursor:pointer;transition:.2s}
+.fc:hover{color:var(--text);border-color:#5c4713}
+.fc.on{background:var(--gold);border-color:var(--gold);color:#16110a}
+#mq{width:100%;max-width:260px}
+.pi.off,.cat.off,.pg.off{display:none}
+.pi .pt{align-items:center}
+.pi:hover img{transform:scale(1.05)}
+.pi img{transition:transform .5s}
+
+/* FAQ */
+.faq{display:grid;gap:.7rem;max-width:780px}
+.faq details{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:1rem 1.3rem;transition:border-color .2s}
+.faq details[open]{border-color:#5c4713}
+.faq summary{cursor:pointer;font-weight:600;list-style:none;display:flex;justify-content:space-between;gap:1rem}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";color:var(--gold);font-size:1.4rem;line-height:1;transition:transform .2s}
+.faq details[open] summary::after{transform:rotate(45deg)}
+.faq p{color:var(--mute);margin-top:.7rem}
+
+/* rezervace: rychlé volby */
+.qk{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.5rem}
+.qk .fc{padding:.25rem .8rem;font-size:.82rem}
+.rez{box-shadow:0 20px 60px rgba(0,0,0,.4)}
+
+/* světelný kurzor na kartách */
+#site .stat,#site .card2,#site .pi{position:relative}
+#site .stat::before,#site .card2::before,#site .pi::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .3s;
+ background:radial-gradient(260px circle at var(--mx,50%) var(--my,50%),rgba(217,165,33,.14),transparent 70%)}
+#site .stat:hover::before,#site .card2:hover::before,#site .pi:hover::before{opacity:1}
+
+/* mobilní lišta */
+#mbar{display:none}
+@media(max-width:700px){
+ #mbar{display:flex;gap:.6rem;position:fixed;left:0;right:0;bottom:0;padding:.7rem 1rem calc(.7rem + env(safe-area-inset-bottom,0px));background:rgba(7,7,7,.94);backdrop-filter:blur(8px);border-top:1px solid var(--line);z-index:14}
+ #mbar .btn{flex:1;text-align:center}
+ body:not(.in) #toTop{bottom:5rem}
+ body:not(.in) footer{padding-bottom:5rem}
+ .marq div{font-size:1.2rem}
+}
+body.in #mbar{display:none!important}
