@@ -53,6 +53,7 @@
         <button role="tab" data-t="team" aria-selected="false"><svg class="ic" data-i="team"></svg>Tým</button>
         <button role="tab" data-t="off" aria-selected="false"><svg class="ic" data-i="off"></svg>Volno</button>
         <button role="tab" data-t="ann" aria-selected="false"><svg class="ic" data-i="ann"></svg>Oznámení</button>
+        <button role="tab" class="mgr" data-t="mgr" aria-selected="false" hidden><svg class="ic" data-i="shield"></svg>Vedení</button>
         <button role="tab" class="mgr" data-t="menu" aria-selected="false" hidden><svg class="ic" data-i="menu"></svg>Ceník</button>
         <button role="tab" class="mgr" data-t="web" aria-selected="false" hidden><svg class="ic" data-i="web"></svg>Web</button>
       </nav>
@@ -75,7 +76,7 @@
             <div class="chartbox" id="lineBox"></div></div>
           <div class="card2"><div class="ch"><h3>Tržba podle položek</h3></div><div id="donutBox"></div></div>
           <div class="card2"><div class="ch"><h3>Poslední prodeje</h3></div><div class="tw"><table class="tbl" id="lastTbl"></table></div></div>
-          <div class="card2"><div class="ch"><h3>Žebříček</h3></div><div id="board"></div></div>
+          <div class="card2 mgr" hidden><div class="ch"><h3>Žebříček</h3></div><div id="board"></div></div>
         </div>
       </div>
 
@@ -109,6 +110,7 @@
         <div><label>Do</label><input name="Do" type="date" required></div></div>
         <label>Důvod</label><textarea name="Důvod" required></textarea>
         <p class="msg"></p><button class="btn">Odeslat žádost</button>
+        <div id="myLeave" style="margin-top:1.5rem"></div>
       </form>
 
       <div class="pane box" id="p-earn">
@@ -124,6 +126,20 @@
       <div class="pane box" id="p-team">
         <p class="lead" id="teamLead"></p><div id="tmRows"></div><p class="msg" id="tmMsg"></p>
         <button type="button" class="btn" onclick="saveTeam()">Uložit</button>
+      </div>
+
+      <div class="pane mgr" id="p-mgr" hidden>
+        <p class="sub">Interní přehled pro vedení. Zaměstnanci ho nevidí. Období: od poslední výplaty.</p>
+        <div class="stats" id="mgStats"></div>
+        <div class="cols2">
+          <div class="card2 full"><div class="ch"><h3>Zaměstnanci</h3></div><div class="tw"><table class="tbl" id="mgEmp"></table></div></div>
+          <div class="card2"><div class="ch"><h3>Ve službě teď</h3></div><div id="mgOn"></div></div>
+          <div class="card2"><div class="ch"><h3>Žádosti o volno</h3></div><div id="mgLeaves"></div></div>
+          <div class="card2"><div class="ch"><h3>Poslední prodeje</h3></div><div id="mgSales"></div></div>
+          <div class="card2"><div class="ch"><h3>Interní poznámka</h3></div>
+            <select id="nSel" aria-label="Zaměstnanec"></select><textarea id="nTxt" style="margin-top:.6rem" aria-label="Poznámka"></textarea>
+            <p class="msg" id="nMsg"></p><button class="btn" onclick="saveNote()">Uložit poznámku</button></div>
+        </div>
       </div>
 
       <div class="pane box mgr" id="p-menu" hidden>
@@ -318,6 +334,7 @@ off:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16
 ann:'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21a2 2 0 0 0 4 0"/>',
 menu:'<path d="M4 6h16M4 12h16M4 18h10"/>',
 web:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
+shield:'<path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z"/>',
 star:'<path d="M12 2l3 7 7 .6-5.3 4.7 1.7 7.2L12 17.8l-6.4 3.7 1.7-7.2L2 9.6 9 9z"/>',
 moon:'<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>'};
 function icons(){document.querySelectorAll('svg.ic').forEach(function(s){s.setAttribute('viewBox','0 0 24 24');s.innerHTML=ICON[s.dataset.i]||''})}
@@ -331,7 +348,7 @@ function ago(ts){var m=Math.round((Date.now()-ts)/60000);return m<1?'právě te�
 /* navigace zaměstnanecké zóny */
 function go(t){document.querySelectorAll('#tabs button').forEach(function(b){b.setAttribute('aria-selected',b.dataset.t===t)});
   document.querySelectorAll('.pane').forEach(function(p){p.classList.toggle('on',p.id==='p-'+t)});
-  if(t==='dash')loadDash();if(t==='earn')loadEarn();if(t==='menu')startEd();if(t==='team')startTeam();if(t==='web')startWeb();window.scrollTo(0,0)}
+  if(t==='dash')loadDash();if(t==='earn')loadEarn();if(t==='menu')startEd();if(t==='team')startTeam();if(t==='web')startWeb();if(t==='mgr')loadMgr();if(t==='off')loadMyLeave();window.scrollTo(0,0)}
 $('tabs').addEventListener('click',function(e){var b=e.target.closest('button');if(b&&b.dataset.t)go(b.dataset.t)});
 $('wInfo').addEventListener('input',function(e){var d=e.target.dataset;if(d.f)wd.info[d.x][d.f]=e.target.value});
 
@@ -358,7 +375,7 @@ function drawDash(){
   d.all.filter(function(x){return x.ts>=d.since}).forEach(function(x){var a=g[x.uid]=g[x.uid]||{n:x.name,t:0};a.t+=Number(x.amount)||0});
   var B=Object.keys(g).map(function(k){return{id:k,n:g[k].n,t:g[k].t}}).sort(function(a,b){return b.t-a.t}),rk=0;B.forEach(function(b,i){if(b.id===uid)rk=i+1});
   var C=isMgr?[['sale','Prodejů',per.length],['earn','Tržba',money(T)],['dash','Výplaty zaměstnancům',money(E)],['team','Zaměstnanců v týmu',d.people]]
-    :[['sale','Moje prodeje',per.length],['earn','Moje tržba',money(T)],['dash','Můj výdělek ('+d.pct+' %)',money(E)],['team','Pořadí v týmu',rk?'#'+rk:'–']];
+    :[['sale','Moje prodeje',per.length],['earn','Moje tržba',money(T)],['dash','Můj výdělek ('+d.pct+' %)',money(E)],['team','Průměr na prodej',money(Math.round(per.length?T/per.length:0))]];
   $('stats').innerHTML=C.map(function(s){return '<div class="stat"><span class="ib"><svg class="ic" data-i="'+s[0]+'"></svg></span><p>'+s[1]+'</p><b>'+s[2]+'</b></div>'}).join('');icons();
   var n=+$('rng').value,days=[],now=new Date();now.setHours(0,0,0,0);
   for(var i=n-1;i>=0;i--){var t=new Date(now);t.setDate(now.getDate()-i);days.push(t)}
@@ -371,6 +388,45 @@ function drawDash(){
   var L6=d.mine.slice().sort(function(a,b){return b.ts-a.ts}).slice(0,6);
   $('lastTbl').innerHTML=L6.length?'<tr><th>ID</th><th>Zaměstnanec</th><th>Položka</th><th>Částka</th><th>Čas</th></tr>'+L6.map(function(x){return '<tr><td class="g">#'+String(x.ts).slice(-5)+'</td><td>'+esc(x.name)+'</td><td>'+esc(x.item)+(x.qty>1?' ×'+x.qty:'')+'</td><td>'+money(x.amount)+'</td><td>'+ago(x.ts)+'</td></tr>'}).join(''):'<tr><td class="empty">Zatím žádné prodeje.</td></tr>';
   $('board').innerHTML=B.length?B.slice(0,5).map(function(b,i){return '<div class="brow"><span class="av">'+esc(ini(b.n))+'</span><div><b>'+esc(b.n)+'</b><small>#'+(i+1)+'</small></div><span class="g">'+money(b.t)+'</span></div>'}).join(''):'<p class="empty">Zatím žádná data.</p>'}
+/* vedení */
+var mg=null;
+async function delKey(k){var r=await rest('?key=eq.'+encodeURIComponent(k),{method:'DELETE',headers:H()});if(!r.ok)throw new Error('Smazání selhalo ('+r.status+').')}
+function hook(t,c,f){if(!webhook)return;fetch(webhook,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:'The Palace',embeds:[{title:t,color:c,fields:f,timestamp:new Date().toISOString()}]})}).catch(function(){})}
+function hoursBy(sh,since){var g={},cur={};sh.slice().sort(function(a,b){return a.ts-b.ts}).forEach(function(s){
+  if(s.type==='in')cur[s.uid]=s.ts;else if(cur[s.uid]){if(s.ts>=since)g[s.uid]=(g[s.uid]||0)+s.ts-cur[s.uid];cur[s.uid]=0}});return{h:g,on:cur}}
+function hrs(ms){return(ms/36e5).toFixed(1).replace('.',',')+' h'}
+async function loadMgr(){
+  var r=await Promise.all([getKey('palace_payout'),getKey('palace_settings'),list('sale:'),list('shift:'),list('leave:'),list('palace_user:')]);
+  mg={since:(r[0]&&r[0].ts)||0,pct:r[1]&&r[1].commission!=null?+r[1].commission:20,sales:r[2].filter(Boolean),shifts:r[3].filter(Boolean),leaves:r[4].filter(Boolean),people:r[5].filter(function(p){return p&&p.id})};
+  var o=$('nSel');if(!o.options.length){o.innerHTML=mg.people.map(function(p){return '<option value="'+esc(p.id)+'">'+esc(p.ic||p.name)+'</option>'}).join('');loadNote()}
+  drawMgr()}
+function drawMgr(){var d=mg,now=Date.now(),per=d.sales.filter(function(x){return x.ts>=d.since}),hh=hoursBy(d.shifts,d.since),T=0,ms=0,nm={};
+  var pend=d.leaves.filter(function(l){return l.status==='pending'});
+  per.forEach(function(x){T+=Number(x.amount)||0});Object.keys(hh.h).forEach(function(k){ms+=hh.h[k]});
+  var on=Object.keys(hh.on).filter(function(u){return hh.on[u]&&now-hh.on[u]<576e5});
+  d.people.forEach(function(p){nm[p.id]=p.ic||p.name});
+  $('mgStats').innerHTML=[['shift','Ve službě teď',on.length],['off','Čekající žádosti',pend.length],['earn','Tržba za období',money(T)],['shift','Odpracováno za období',hrs(ms)]].map(function(s){return '<div class="stat"><span class="ib"><svg class="ic" data-i="'+s[0]+'"></svg></span><p>'+s[1]+'</p><b>'+s[2]+'</b></div>'}).join('');icons();
+  var R=d.people.map(function(p){var t=0,n=0;per.forEach(function(x){if(x.uid===p.id){t+=Number(x.amount)||0;n++}});return{p:p,n:n,t:t,h:hh.h[p.id]||0}}).sort(function(a,b){return b.t-a.t});
+  $('mgEmp').innerHTML='<tr><th>Zaměstnanec</th><th>Pozice</th><th>Prodejů</th><th>Tržba</th><th>Výdělek ('+d.pct+' %)</th><th>Hodiny</th></tr>'+R.map(function(x){return '<tr><td>'+esc(x.p.ic||x.p.name)+(x.p.ic?'':' <small>(bez IC)</small>')+'</td><td>'+esc(x.p.position||'')+'</td><td>'+x.n+'</td><td>'+money(x.t)+'</td><td class="g">'+money(Math.round(x.t*d.pct)/100)+'</td><td>'+hrs(x.h)+'</td></tr>'}).join('');
+  $('mgOn').innerHTML=on.length?on.map(function(u){return '<span class="chip">'+esc(nm[u]||'?')+' · od '+new Date(hh.on[u]).toLocaleTimeString('cs-CZ',{hour:'2-digit',minute:'2-digit'})+'</span>'}).join(''):'<p class="empty">Nikdo není ve službě.</p>';
+  var LV=d.leaves.slice().sort(function(a,b){return((a.status==='pending')?0:1)-((b.status==='pending')?0:1)||b.ts-a.ts}).slice(0,10);
+  $('mgLeaves').innerHTML=LV.length?LV.map(function(l){var k=l.ts+':'+l.uid;return '<div class="lrow"><div><b>'+esc(nm[l.uid]||l.name)+'</b> · '+esc(l.from)+' – '+esc(l.to)+'<small>'+esc(l.reason||'')+'</small></div>'+(l.status==='pending'?'<div><button class="btn" data-a="approved" data-k="'+k+'">Schválit</button><button class="btn ghost" data-a="denied" data-k="'+k+'">Zamítnout</button></div>':'<span class="bd '+(l.status==='approved'?'ok':'no')+'">'+(l.status==='approved'?'Schváleno':'Zamítnuto')+'</span>')+'</div>'}).join(''):'<p class="empty">Žádné žádosti.</p>';
+  var S10=d.sales.slice().sort(function(a,b){return b.ts-a.ts}).slice(0,10);
+  $('mgSales').innerHTML=S10.length?S10.map(function(x){return '<div class="lrow"><div><b>'+esc(nm[x.uid]||x.name)+'</b> · '+esc(x.item)+(x.qty>1?' ×'+x.qty:'')+' · '+money(x.amount)+'<small>'+ago(x.ts)+(x.customer?' · '+esc(x.customer):'')+'</small></div><button class="btn ghost" data-k="'+x.ts+':'+x.uid+'">Storno</button></div>'}).join(''):'<p class="empty">Žádné prodeje.</p>'}
+$('mgLeaves').addEventListener('click',async function(e){var b=e.target.closest('button');if(!b||!b.dataset.a)return;
+  var l=mg.leaves.filter(function(x){return x.ts+':'+x.uid===b.dataset.k})[0];if(!l)return;
+  try{l.status=b.dataset.a;await setKey('leave:'+b.dataset.k,l);
+    hook('Žádost o volno: '+(l.status==='approved'?'schváleno':'zamítnuto'),l.status==='approved'?0x35c98a:0xe5646f,[{name:'Zaměstnanec',value:l.name,inline:true},{name:'Termín',value:l.from+' – '+l.to,inline:true},{name:'Rozhodl',value:myName(),inline:true}]);drawMgr()}
+  catch(er){l.status='pending';alert(er.message)}});
+$('mgSales').addEventListener('click',async function(e){var b=e.target.closest('button');if(!b||!b.dataset.k)return;
+  if(!confirm('Stornovat tento prodej? Smaže se z tržeb a výdělků.'))return;
+  try{await delKey('sale:'+b.dataset.k);mg.sales=mg.sales.filter(function(x){return x.ts+':'+x.uid!==b.dataset.k});drawMgr()}catch(er){alert(er.message)}});
+async function loadNote(){var u=$('nSel').value;$('nTxt').value=u?(await getKey('mgr:note:'+u))||'':''}
+$('nSel').addEventListener('change',loadNote);
+async function saveNote(){var m=$('nMsg');m.className='msg';
+  try{await setKey('mgr:note:'+$('nSel').value,$('nTxt').value);m.className='msg ok';m.textContent='Poznámka uložena.'}catch(e){m.className='msg err';m.textContent=e.message}}
+async function loadMyLeave(){var L=(await list('leave:')).filter(function(l){return l&&l.uid===S.user.id}).sort(function(a,b){return b.ts-a.ts}).slice(0,8);
+  $('myLeave').innerHTML=L.length?'<label>Moje žádosti</label>'+L.map(function(l){var s=l.status;return '<div class="lrow"><div>'+esc(l.from)+' – '+esc(l.to)+'<small>'+esc(l.reason||'')+'</small></div><span class="bd '+(s==='approved'?'ok':s==='denied'?'no':'wt')+'">'+(s==='approved'?'Schváleno':s==='denied'?'Zamítnuto':'Čeká')+'</span></div>'}).join(''):''}
 $('rng').addEventListener('change',function(){if(dashData)drawDash()});
 icons();
 
@@ -389,7 +445,10 @@ document.querySelectorAll('form.pane').forEach(function(f){f.addEventListener('s
       fields.push({name:'Položka',value:label,inline:true},{name:'Množství',value:String(qty),inline:true},{name:'Částka',value:money(amount),inline:true});
       if(rec.customer)fields.push({name:'Zákazník',value:rec.customer,inline:true});
       if(rec.note)fields.push({name:'Poznámka',value:rec.note.slice(0,1000)});
-    }else new FormData(f).forEach(function(v,n){if(String(v).trim())fields.push({name:n,value:String(v).slice(0,1000),inline:n!=='Poznámka'&&n!=='Důvod'})});
+    }else{var fd0=new FormData(f);
+      if(kind==='shift')await setKey('shift:'+Date.now()+':'+u.id,{uid:u.id,name:nm,type:fd0.get('Akce')==='Příchod'?'in':'out',pos:fd0.get('Pozice'),note:fd0.get('Poznámka'),ts:Date.now()});
+      if(kind==='off'){await setKey('leave:'+Date.now()+':'+u.id,{uid:u.id,name:nm,from:fd0.get('Od'),to:fd0.get('Do'),reason:fd0.get('Důvod'),status:'pending',ts:Date.now()});loadMyLeave()}
+      fd0.forEach(function(v,n){if(String(v).trim())fields.push({name:n,value:String(v).slice(0,1000),inline:n!=='Poznámka'&&n!=='Důvod'})})}
     if(!webhook)throw new Error((kind==='sale'?'Tržba je uložena, ale webhook':'Webhook')+' není nastaven (klíč palace_webhook).');
     var r=await fetch(webhook,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:'The Palace',embeds:[{title:k.t,color:k.c,fields:fields,timestamp:new Date().toISOString()}]})});
     if(!r.ok)throw new Error('Discord odmítl zprávu ('+r.status+').');

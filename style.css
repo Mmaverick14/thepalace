@@ -148,3 +148,13 @@ img.th,span.th{width:48px;height:48px;object-fit:cover;border:1px solid var(--li
 }
 @media(max-width:640px){.two,.irow{grid-template-columns:1fr}.edrow,.svrow,.tmrow{grid-template-columns:1fr 1fr}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+
+/* vedení */
+.cols2{display:grid;gap:1.1rem;grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
+.full{grid-column:1/-1}
+.lrow{display:flex;justify-content:space-between;align-items:center;gap:.8rem;padding:.7rem 0;border-bottom:1px solid var(--line)}
+.lrow small{display:block;color:var(--mute)}
+.lrow .btn{padding:.4rem .8rem;margin-left:.3rem}
+.chip{display:inline-block;background:#17130a;border:1px solid #4b3a10;color:var(--gold2);border-radius:999px;padding:.3rem .9rem;margin:0 .4rem .4rem 0;font-size:.9rem}
+.bd{font-size:.8rem;padding:.2rem .7rem;border-radius:999px;border:1px solid var(--line);white-space:nowrap}
+.bd.ok{color:var(--ok);border-color:#1f5a41}.bd.no{color:var(--err);border-color:#6a2a30}.bd.wt{color:var(--gold2);border-color:#5c4713}
