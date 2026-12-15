@@ -205,3 +205,22 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold);bo
 .msg.ok::before{content:"✓ "}
 @media(max-width:900px){.orb{opacity:.5;right:-30%}.quick .btn{flex:1;text-align:center}}
 @media(prefers-reduced-motion:reduce){.orb,.pane.on{animation:none}.stat,.card2,.pi,.btn{transition:none}}
+
+/* ===== kalendář, rezervace, odkaz na obrázek ===== */
+.calhead{display:flex;align-items:center;justify-content:space-between;gap:1rem;max-width:560px;margin-bottom:1rem}
+.calhead h3{font:600 1.7rem var(--serif);text-transform:capitalize}
+.calhead .btn{padding:.4rem 1rem;font-size:1.2rem;line-height:1}
+.calwrap{display:grid;gap:1.1rem;grid-template-columns:minmax(0,3fr) minmax(0,2fr);align-items:start}
+.calgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:.4rem}
+.calgrid .wd{text-align:center;color:var(--mute);font-weight:500;font-size:.8rem;padding-bottom:.3rem}
+.cd{position:relative;aspect-ratio:1;background:#0c0c0c;border:1px solid var(--line);border-radius:12px;color:var(--text);font:500 1rem var(--sans);cursor:pointer;display:grid;place-items:center;transition:border-color .2s,background .2s}
+.cd:hover{border-color:#5c4713}
+.cd.td span{color:var(--gold2);font-weight:700}
+.cd.mine{background:rgba(53,201,138,.12);border-color:#1f5a41}
+.cd.sel{border-color:var(--gold);box-shadow:0 0 0 2px rgba(217,165,33,.3)}
+.cd em{position:absolute;right:6px;bottom:4px;font:600 .7rem var(--sans);font-style:normal;color:#16110a;background:var(--gold);border-radius:999px;min-width:18px;padding:0 5px;text-align:center}
+.rez{max-width:780px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:1.6rem}
+.rez h3{font:600 1.5rem var(--serif);color:var(--gold)}
+.rez .btn{margin-top:.6rem}
+#urlModal .back{cursor:pointer}
+@media(max-width:900px){.calwrap{grid-template-columns:1fr}}
