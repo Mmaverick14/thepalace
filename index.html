@@ -1,13 +1,203 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="cs">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>The Palace NightClub</title>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600&family=Unbounded:wght@400;500;700&display=swap" />
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
-  </body>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Palace</title>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,wght@0,500;0,700;1,500&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><div class="wrap">
+  <a class="logo" href="#" onclick="logout(false)">The Palace</a>
+  <nav>
+    <a class="h" href="#sluzby" onclick="showSite()">Služby</a>
+    <a class="h" href="#listek" onclick="showSite()">Lístek</a>
+    <a class="h" href="#tym" onclick="showSite()">Tým</a>
+    <a class="h" href="#kontakt" onclick="showSite()">Kontakt</a>
+    <a class="btn ghost" href="#zamestnanci" id="navEmp" onclick="openZone(event)">Pro zaměstnance</a>
+  </nav>
+</div></header>
+
+<main id="site">
+<div class="hero"><div class="wrap">
+  <h1>The <i>Palace</i></h1>
+  <p>Hotel, kasino a bar v srdci města. Přijďte na večer, který si budete pamatovat.</p>
+  <div class="row"><a class="btn" href="#sluzby">Co nabízíme</a><a class="btn ghost" href="#kontakt">Rezervace</a></div>
+</div></div>
+
+<section id="sluzby"><div class="wrap">
+  <h2>Služby</h2><p class="lead">Všechno pod jednou střechou. Ubytování, hra i drink.</p>
+  <div class="grid">
+    <div class="card"><h3>Hotel</h3><p>Pokoje a apartmá s vlastním servisem. Ubytování na noc, víkend nebo delší pobyt.</p></div>
+    <div class="card"><h3>Kasino</h3><p>Ruleta, blackjack a automaty. Soukromé stoly na domluvu.</p></div>
+    <div class="card"><h3>Bar a lounge</h3><p>Koktejly, whisky a živá hudba. Pořádáme soukromé akce a oslavy.</p></div>
+  </div>
+</div></section>
+
+<section id="listek"><div class="wrap">
+  <h2>Ceník</h2><p class="lead">Ceny uprav podle svého serveru v kódu nebo je načti z databáze.</p>
+  <ul class="menu">
+    <h3>Ubytování</h3>
+    <li><span>Standardní pokoj / noc</span><b>$250</b></li>
+    <li><span>Apartmá / noc</span><b>$600</b></li>
+    <h3>Bar</h3>
+    <li><span>Koktejl The Palace</span><b>$45</b></li>
+    <li><span>Whisky 12y</span><b>$60</b></li>
+    <h3>Kasino</h3>
+    <li><span>Vstup</span><b>zdarma</b></li>
+    <li><span>Soukromý stůl</span><b>na dotaz</b></li>
+  </ul>
+</div></section>
+
+<section id="tym" class="team"><div class="wrap">
+  <h2>Tým</h2><p class="lead">Lidé, kteří se o vás postarají.</p>
+  <div class="grid" id="teamGrid"><div class="card"><p>Načítám tým…</p></div></div>
+</div></section>
+
+<section id="kontakt" style="border:0"><div class="wrap">
+  <h2>Kontakt a rezervace</h2>
+  <p class="lead">Napište nám přes telefon ve hře nebo se zastavte na recepci. Hledáme nové zaměstnance, přihlaste se přes telefon.</p>
+</div></section>
+<footer><div class="wrap">© The Palace. Fiktivní podnik pro roleplay.</div></footer>
+</main>
+
+<main id="zone"><div class="wrap">
+  <div id="loginBox" class="login">
+    <h2>Přihlášení</h2><p class="lead" style="margin-bottom:0">Pouze pro zaměstnance The Palace.</p>
+    <label for="em">E-mail</label><input id="em" type="email" autocomplete="username">
+    <label for="pw">Heslo</label><input id="pw" type="password" autocomplete="current-password">
+    <p class="msg" id="loginMsg" role="alert"></p>
+    <button class="btn" id="loginBtn" onclick="login()">Přihlásit se</button>
+  </div>
+
+  <div id="panel" style="display:none">
+    <div class="top"><div><h2>Zaměstnanecká zóna</h2><p class="lead" style="margin:0" id="who"></p></div>
+    <button class="btn ghost" onclick="logout(true)">Odhlásit se</button></div>
+    <div class="tabs" role="tablist" id="tabs">
+      <button role="tab" data-t="ann" aria-selected="true">Oznámení</button>
+      <button role="tab" data-t="shift" aria-selected="false">Docházka</button>
+      <button role="tab" data-t="sale" aria-selected="false">Tržba / faktura</button>
+      <button role="tab" data-t="off" aria-selected="false">Žádost o volno</button>
+    </div>
+
+    <div class="pane on" id="p-ann">
+      <div class="ann" id="annText">Načítám…</div>
+      <div id="annEdit" style="display:none;margin-top:1.5rem">
+        <label for="annIn">Upravit oznámení (vedení)</label><textarea id="annIn"></textarea>
+        <p class="msg" id="annMsg"></p>
+        <button class="btn" onclick="saveAnn()">Uložit oznámení</button>
+      </div>
+    </div>
+
+    <form class="pane" id="p-shift" data-kind="shift">
+      <label>Akce</label><select name="Akce"><option>Příchod</option><option>Odchod</option></select>
+      <label>Pozice</label><select name="Pozice"><option>Recepce</option><option>Bar</option><option>Kasino</option><option>Ostraha</option><option>Úklid</option></select>
+      <label>Poznámka</label><textarea name="Poznámka"></textarea>
+      <p class="msg"></p><button class="btn">Odeslat na Discord</button>
+    </form>
+
+    <form class="pane" id="p-sale" data-kind="sale">
+      <div class="two"><div><label>Částka ($)</label><input name="Částka" type="number" min="0" required></div>
+      <div><label>Typ</label><select name="Typ"><option>Bar</option><option>Hotel</option><option>Kasino</option><option>Akce</option></select></div></div>
+      <label>Zákazník / firma</label><input name="Zákazník">
+      <label>Popis</label><textarea name="Popis"></textarea>
+      <p class="msg"></p><button class="btn">Odeslat na Discord</button>
+    </form>
+
+    <form class="pane" id="p-off" data-kind="off">
+      <div class="two"><div><label>Od</label><input name="Od" type="date" required></div>
+      <div><label>Do</label><input name="Do" type="date" required></div></div>
+      <label>Důvod</label><textarea name="Důvod" required></textarea>
+      <p class="msg"></p><button class="btn">Odeslat žádost</button>
+    </form>
+  </div>
+</div></main>
+
+<script>
+var SUPABASE_URL='https://cufbeahjechwpyvldztr.supabase.co';
+var SUPABASE_ANON_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImN1ZmJlYWhqZWNod3B5dmxkenRyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE2NjYwNjAsImV4cCI6MjEwNzI0MjA2MH0.CdFElIVzjhz6SRF__vypI8v9m3jghjtciWx62YkYCn4';
+var TABLE='frakce_kv';
+// Webhook se načítá po přihlášení z tabulky (klíč "palace_webhook"). Tuto hodnotu použij jen jako záložní:
+var WEBHOOK_FALLBACK='';
+
+var S=null, webhook='';
+var $=function(i){return document.getElementById(i)};
+var KINDS={shift:{t:'Docházka',c:0x6fbf8b},sale:{t:'Tržba / faktura',c:0xc9a45c},off:{t:'Žádost o volno',c:0x7a1424}};
+
+function H(extra){var h={apikey:SUPABASE_ANON_KEY,'Content-Type':'application/json'};
+  h.Authorization='Bearer '+(S?S.access_token:SUPABASE_ANON_KEY);
+  for(var k in extra)h[k]=extra[k];return h}
+function rest(q,opt){return fetch(SUPABASE_URL+'/rest/v1/'+TABLE+q,opt)}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function val(r){var v=r&&r.value;if(typeof v==='string'){try{return JSON.parse(v)}catch(e){return v}}return v}
+async function getKey(key){
+  try{var r=await rest('?select=value&key=eq.'+encodeURIComponent(key),{headers:H()});
+  if(!r.ok)return null;var j=await r.json();return j.length?val(j[0]):null}catch(e){return null}}
+async function setKey(key,value){
+  var r=await rest('?on_conflict=key',{method:'POST',headers:H({Prefer:'resolution=merge-duplicates,return=minimal'}),body:JSON.stringify({key:key,value:value})});
+  if(!r.ok)throw new Error('Uložení selhalo ('+r.status+'). Zkontroluj oprávnění v Supabase (RLS).');}
+
+/* navigation */
+function showSite(){document.body.classList.remove('in')}
+function openZone(e){e.preventDefault();document.body.classList.add('in');window.scrollTo(0,0)}
+function logout(clear){if(clear){S=null;localStorage.removeItem('palace_s');$('panel').style.display='none';$('loginBox').style.display='block'}showSite()}
+
+/* login */
+async function login(){
+  var b=$('loginBtn'),m=$('loginMsg');m.className='msg';m.textContent='';b.disabled=true;
+  try{
+    var r=await fetch(SUPABASE_URL+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:SUPABASE_ANON_KEY,'Content-Type':'application/json'},body:JSON.stringify({email:$('em').value.trim(),password:$('pw').value})});
+    var j=await r.json();
+    if(!r.ok)throw new Error(r.status===400?'Špatný e-mail nebo heslo.':(j.msg||'Přihlášení selhalo.'));
+    S=j;try{localStorage.setItem('palace_s',JSON.stringify(j))}catch(e){}
+    enter();
+  }catch(e){m.className='msg err';m.textContent=e.message}
+  b.disabled=false}
+async function enter(){
+  $('loginBox').style.display='none';$('panel').style.display='block';
+  var u=S.user||{},md=u.user_metadata||{};
+  $('who').textContent='Přihlášen: '+(md.name||u.email||'');
+  var role=(md.role||(u.app_metadata||{}).role||'');
+  $('annEdit').style.display=(role==='vedeni'||role==='admin')?'block':'none';
+  var w=await getKey('palace_webhook');webhook=(typeof w==='string'&&w)||WEBHOOK_FALLBACK;
+  loadAnn();}
+async function loadAnn(){
+  var a=await getKey('palace_announcement');
+  var t=typeof a==='string'?a:(a&&a.text)||'';
+  $('annText').textContent=t||'Zatím žádná oznámení.';$('annIn').value=t;}
+async function saveAnn(){
+  var m=$('annMsg');m.className='msg';
+  try{await setKey('palace_announcement',$('annIn').value);m.className='msg ok';m.textContent='Uloženo.';loadAnn()}
+  catch(e){m.className='msg err';m.textContent=e.message}}
+
+/* tabs */
+$('tabs').addEventListener('click',function(e){var t=e.target.dataset&&e.target.dataset.t;if(!t)return;
+  document.querySelectorAll('#tabs button').forEach(function(b){b.setAttribute('aria-selected',b.dataset.t===t)});
+  document.querySelectorAll('.pane').forEach(function(p){p.classList.toggle('on',p.id==='p-'+t)})});
+
+/* discord webhook */
+document.querySelectorAll('form.pane').forEach(function(f){f.addEventListener('submit',async function(e){
+  e.preventDefault();var m=f.querySelector('.msg'),b=f.querySelector('button');m.className='msg';
+  if(!webhook){m.className='msg err';m.textContent='Webhook není nastaven. Přidej do tabulky klíč palace_webhook.';return}
+  var k=KINDS[f.dataset.kind],u=(S.user||{}),md=u.user_metadata||{};
+  var fields=[{name:'Zaměstnanec',value:md.name||u.email||'neznámý',inline:true}];
+  new FormData(f).forEach(function(v,n){if(String(v).trim())fields.push({name:n,value:String(v).slice(0,1000),inline:n!=='Popis'&&n!=='Poznámka'&&n!=='Důvod'})});
+  b.disabled=true;
+  try{var r=await fetch(webhook,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:'The Palace',embeds:[{title:k.t,color:k.c,fields:fields,timestamp:new Date().toISOString()}]})});
+    if(!r.ok)throw new Error('Discord odmítl zprávu ('+r.status+').');
+    m.className='msg ok';m.textContent='Odesláno na Discord.';f.reset();
+  }catch(er){m.className='msg err';m.textContent=er.message}
+  b.disabled=false})});
+
+/* team from DB (key: palace_team = [{"name":"Jan Novák","role":"Majitel"}]) */
+(async function(){
+  var t=await getKey('palace_team'),g=$('teamGrid');
+  if(Array.isArray(t)&&t.length){g.innerHTML=t.map(function(p){return '<div class="card"><h3>'+esc(p.name)+'</h3><small>'+esc(p.role||'')+'</small></div>'}).join('')}
+  else g.innerHTML='<div class="card"><h3>Vedení</h3><small>Jméno doplň v databázi (klíč palace_team).</small></div>';
+  try{var s=JSON.parse(localStorage.getItem('palace_s')||'null');
+    if(s&&s.expires_at*1000>Date.now()){S=s;enter()}}catch(e){}
+})();
+</script>
+</body>
 </html>
