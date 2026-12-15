@@ -18,7 +18,7 @@
 </div></header>
 <main><div class="wrap">
   <div class="hero" id="hero">
-    <p class="eyebrow">Noční klub</p>
+    <span class="orb" aria-hidden="true"></span><p class="eyebrow">Noční klub</p>
     <h1>The <i>Palace</i></h1>
     <p class="t" id="heroP"></p>
     <div class="row"><a class="btn" href="#listek">Ceník</a><a class="btn ghost" href="#kontakt">Rezervace</a></div>
@@ -69,6 +69,7 @@
 
       <div class="pane on" id="p-dash">
         <div class="note" id="dashAnn" hidden></div>
+        <div class="quick"><button class="btn" onclick="go('sale')">+ Zapsat tržbu</button><button class="btn ghost" onclick="go('shift')">Příchod / odchod</button><button class="btn ghost" onclick="go('off')">Žádost o volno</button></div>
         <p class="sub">Souhrn od poslední výplaty</p>
         <div class="stats" id="stats"></div>
         <div class="cols">
@@ -318,7 +319,7 @@ site=DEF_SITE;
 async function loadSite(){var s=await getKey('palace_site');if(s&&typeof s==='object'&&!Array.isArray(s))site=Object.assign({},DEF_SITE,s);renderSite()}
 function renderSite(){$('heroP').textContent=site.tag;$('contactTxt').textContent=site.contact;
   var hb=$('hero').style;hb.backgroundImage=site.hero?'linear-gradient(rgba(7,7,7,.7),rgba(7,7,7,.93)),url("'+String(site.hero).replace(/["\\]/g,'')+'")':'';hb.backgroundSize=site.hero?'cover':'';hb.backgroundPosition='center';
-  $('infoGrid').innerHTML=(site.info||[]).map(function(i){return '<div class="stat"><span class="ib"><svg class="ic" data-i="star"></svg></span><p>'+esc(i.l)+'</p><b>'+esc(i.v)+'</b></div>'}).join('');
+  $('infoGrid').innerHTML=(site.info||[]).map(function(i,x){return '<div class="stat"><span class="ib"><svg class="ic" data-i="'+['clock','shirt','ticket','crown'][x%4]+'"></svg></span><p>'+esc(i.l)+'</p><b>'+esc(i.v)+'</b></div>'}).join('');
   $('svcGrid').innerHTML=site.svc.map(function(s){return '<div class="card2">'+(s.img?'<img class="cimg" src="'+esc(s.img)+'" alt="">':'')+'<h3 class="gt">'+esc(s.t)+'</h3><p>'+esc(s.d)+'</p></div>'}).join('');icons()}
 function startWeb(){wd=JSON.parse(JSON.stringify(site));$('wTag').value=wd.tag;$('wContact').value=wd.contact;renderWeb()}
 function renderWeb(){var hi=$('wHeroImg');hi.src=wd.hero||'';hi.hidden=!wd.hero;
@@ -362,12 +363,16 @@ web:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3
 shield:'<path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z"/>',
 set:'<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',
 star:'<path d="M12 2l3 7 7 .6-5.3 4.7 1.7 7.2L12 17.8l-6.4 3.7 1.7-7.2L2 9.6 9 9z"/>',
+clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+shirt:'<path d="M8 3 3 6l2 4 3-1v12h8V9l3 1 2-4-5-3a4 4 0 0 1-8 0z"/>',
+ticket:'<path d="M3 8a2 2 0 0 0 0 8v2h18v-2a2 2 0 0 1 0-8V6H3z"/><path d="M14 6v12" stroke-dasharray="2 2"/>',
+crown:'<path d="M3 18h18l1-11-5 4-5-7-5 7-5-4z"/>',
 moon:'<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>'};
 function icons(){document.querySelectorAll('svg.ic').forEach(function(s){s.setAttribute('viewBox','0 0 24 24');s.innerHTML=ICON[s.dataset.i]||''})}
 function ini(n){return String(n||'').trim().split(/\s+/).slice(0,2).map(function(w){return w[0]||''}).join('').toUpperCase()}
 function myName(){var md=(S&&S.user&&S.user.user_metadata)||{};return me.ic||md.name||((S&&S.user&&S.user.email)||'').split('@')[0]}
 function setWho(){var n=myName();$('who').textContent=n;$('av').textContent=ini(n);
-  $('sideRole').textContent=(me.position||'Zaměstnanec')+(isMgr?' · vedení':'');
+  $('sideRole').textContent=(me.position||'Zaměstnanec')+(isMgr&&String(me.position||'').toLowerCase().indexOf('veden')<0?' · vedení':'');
   $('today').textContent=new Date().toLocaleDateString('cs-CZ',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}
 function ago(ts){var m=Math.round((Date.now()-ts)/60000);return m<1?'právě teď':m<60?'před '+m+' min':m<1440?'před '+Math.round(m/60)+' h':'před '+Math.round(m/1440)+' d'}
 
@@ -386,15 +391,17 @@ async function loadDash(){
   dashData={all:all,since:(r[0]&&r[0].ts)||0,pct:r[1]&&r[1].commission!=null?+r[1].commission:20,
     mine:all.filter(function(x){return isMgr||x.uid===uid}),people:r[3].filter(function(p){return p&&p.ic}).length};
   drawDash()}
-function smooth(p){var d='M'+p[0][0]+','+p[0][1];for(var i=0;i<p.length-1;i++){var a=p[i-1]||p[i],b=p[i],c=p[i+1],e=p[i+2]||c;
-  d+=' C'+(b[0]+(c[0]-a[0])/6)+','+(b[1]+(c[1]-a[1])/6)+' '+(c[0]-(e[0]-b[0])/6)+','+(c[1]-(e[1]-b[1])/6)+' '+c[0]+','+c[1]}return d}
-function lineSvg(a,b,lb){var W=640,Hh=260,L=56,R=14,Tp=12,Bt=28,n=a.length,mx=Math.max.apply(null,a.concat(b,[1])),k=Math.pow(10,Math.floor(Math.log10(mx)));
-  mx=Math.ceil(mx/k*2)/2*k;
+function smooth(p){var d='M'+p[0][0]+','+p[0][1],cl=function(y,u,v){return Math.min(Math.max(y,Math.min(u,v)),Math.max(u,v))};
+  for(var i=0;i<p.length-1;i++){var a=p[i-1]||p[i],b=p[i],c=p[i+1],e=p[i+2]||c;
+  d+=' C'+(b[0]+(c[0]-a[0])/6)+','+cl(b[1]+(c[1]-a[1])/6,b[1],c[1])+' '+(c[0]-(e[0]-b[0])/6)+','+cl(c[1]-(e[1]-b[1])/6,b[1],c[1])+' '+c[0]+','+c[1]}return d}
+function lineSvg(a,b,lb){var W=900,Hh=300,L=56,R=14,Tp=12,Bt=28,n=a.length,mx=Math.max.apply(null,a.concat(b,[1])),k=Math.pow(10,Math.floor(Math.log10(mx))),q=[1,2,2.5,5,10].filter(function(f){return f*k*4>=mx})[0]*k;
+  mx=q*4;
   var X=function(i){return L+(n>1?i*(W-L-R)/(n-1):0)},Y=function(v){return Tp+(Hh-Tp-Bt)*(1-v/mx)},g='';
   for(var i=0;i<=4;i++){var y=Y(mx*i/4);g+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y+'" y2="'+y+'" class="gl"/><text x="'+(L-8)+'" y="'+(y+4)+'" text-anchor="end">'+Math.round(mx*i/4).toLocaleString('cs-CZ')+'</text>'}
   var st=n>10?Math.ceil(n/7):1;lb.forEach(function(t,i){if(i%st===0||i===n-1)g+='<text x="'+X(i)+'" y="'+(Hh-8)+'" text-anchor="middle">'+t+'</text>'});
   var P=function(s){return s.map(function(v,i){return[X(i),Y(v)]})},dots=function(s,c){return n>14?'':P(s).map(function(p){return '<circle cx="'+p[0]+'" cy="'+p[1]+'" r="4" fill="#fff" stroke="'+c+'" stroke-width="2"/>'}).join('')};
-  return '<svg viewBox="0 0 '+W+' '+Hh+'" role="img" aria-label="Graf tržeb">'+g+'<path d="'+smooth(P(b))+'" class="l2"/><path d="'+smooth(P(a))+'" class="l1"/>'+dots(b,'#aaa')+dots(a,'#d9a521')+'</svg>'}
+  var pa=P(a),ar=smooth(pa)+' L'+pa[n-1][0]+','+Y(0)+' L'+pa[0][0]+','+Y(0)+' Z';
+  return '<svg viewBox="0 0 '+W+' '+Hh+'" role="img" aria-label="Graf tržeb"><defs><linearGradient id="ag" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9a521" stop-opacity=".35"/><stop offset="1" stop-color="#d9a521" stop-opacity="0"/></linearGradient></defs>'+g+'<path d="'+ar+'" fill="url(#ag)"/>'+'<path d="'+smooth(P(b))+'" class="l2"/><path d="'+smooth(P(a))+'" class="l1"/>'+dots(b,'#aaa')+dots(a,'#d9a521')+'</svg>'}
 function drawDash(){
   var d=dashData,uid=S.user.id,per=d.mine.filter(function(x){return x.ts>=d.since}),T=0;
   per.forEach(function(x){T+=Number(x.amount)||0});var E=Math.round(T*d.pct)/100,g={};
@@ -480,6 +487,7 @@ async function loadMyLeave(){var L=(await list('leave:')).filter(function(l){ret
 $('rng').addEventListener('change',function(){if(dashData)drawDash()});
 icons();
 
+window.addEventListener('scroll',function(){document.querySelector('.pub').classList.toggle('sc',scrollY>8)},{passive:true});
 /* forms -> (database) + discord */
 document.querySelectorAll('form.pane').forEach(function(f){f.addEventListener('submit',async function(e){
   e.preventDefault();var m=f.querySelector('.msg'),b=f.querySelector('button'),kind=f.dataset.kind,k=KINDS[kind];

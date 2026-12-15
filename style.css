@@ -162,3 +162,46 @@ img.th,span.th{width:48px;height:48px;object-fit:cover;border:1px solid var(--li
 /* okno pro IC jméno */
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.82);display:grid;place-items:center;z-index:20;padding:1rem}
 .modal .login{margin:0;width:100%}
+
+/* ===== vylepšení ===== */
+:root{--gold3:#8a6a12}
+::selection{background:var(--gold);color:#16110a}
+::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:#2a2a2a;border-radius:8px}
+.pub{transition:box-shadow .3s}.pub.sc{box-shadow:0 8px 30px rgba(0,0,0,.6)}
+.hero{position:relative;overflow:hidden;background:radial-gradient(ellipse at 85% 0,rgba(217,165,33,.28),transparent 55%),radial-gradient(ellipse at 0 100%,rgba(122,20,36,.28),transparent 50%),var(--panel)}
+.hero>*{position:relative}
+.orb{position:absolute!important;right:-6%;top:50%;width:min(46vw,520px);aspect-ratio:1;transform:translateY(-50%);border-radius:50%;
+ background:radial-gradient(circle at 35% 30%,rgba(240,193,75,.35),rgba(217,165,33,.08) 55%,transparent 70%);border:1px solid rgba(217,165,33,.25);box-shadow:0 0 120px rgba(217,165,33,.18),inset 0 0 80px rgba(217,165,33,.08);animation:fl 9s ease-in-out infinite}
+@keyframes fl{50%{transform:translateY(-54%)}}
+.hero h1,.hero .t,.hero .row,.eyebrow{z-index:1}
+h2{background:linear-gradient(90deg,#fff,#d8c48a);-webkit-background-clip:text;background-clip:text;color:transparent}
+h2::after{content:"";display:block;width:56px;height:2px;background:var(--gold);margin-top:.7rem;border-radius:2px}
+.stat,.card2,.pi{transition:border-color .25s,transform .25s,box-shadow .25s}
+.stat:hover,.card2:hover,.pi:hover{border-color:#5c4713;transform:translateY(-3px);box-shadow:0 14px 34px rgba(0,0,0,.5),0 0 28px rgba(217,165,33,.08)}
+.pane .card2:hover,.pane.box:hover{transform:none;box-shadow:none}
+.pi .pt span{font-weight:500}
+.btn{transition:background .2s,transform .15s,box-shadow .2s}
+.btn:not(:disabled):hover{transform:translateY(-1px);box-shadow:0 6px 18px rgba(217,165,33,.25)}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px rgba(217,165,33,.18)}
+/* zóna */
+.login{box-shadow:0 30px 80px rgba(0,0,0,.6),0 0 60px rgba(217,165,33,.06)}
+.side{background:linear-gradient(180deg,#0a0a0a,#070707)}
+#tabs button{transition:color .2s,background .2s,border-color .2s}
+#tabs button:hover{background:rgba(255,255,255,.04)}
+#tabs button.mgr:first-of-type{margin-top:.6rem}
+.topbar h1{background:linear-gradient(90deg,#fff,#e6cf8a);-webkit-background-clip:text;background-clip:text;color:transparent}
+.quick{display:flex;gap:.6rem;flex-wrap:wrap;margin-bottom:1.3rem}
+.stat b{font-weight:600;letter-spacing:-.01em}
+.stat .ib{box-shadow:inset 0 0 0 1px #3a2d0b}
+.pane.on{animation:pin .3s ease-out}
+@keyframes pin{from{opacity:0;transform:translateY(6px)}}
+.tbl tr:not(:first-child):hover td{background:rgba(217,165,33,.05)}
+.tbl td:first-child,.tbl th:first-child{padding-left:.9rem}
+.chartbox text{font-size:15px}
+.dn{filter:drop-shadow(0 0 18px rgba(217,165,33,.2))}
+.brow:last-child,.lrow:last-child{border-bottom:0}
+.brow:first-child .av{box-shadow:0 0 0 3px #0b0b0b,0 0 0 5px var(--gold)}
+.note{background:linear-gradient(90deg,rgba(217,165,33,.1),var(--panel) 60%)}
+.msg.ok::before{content:"✓ "}
+@media(max-width:900px){.orb{opacity:.5;right:-30%}.quick .btn{flex:1;text-align:center}}
+@media(prefers-reduced-motion:reduce){.orb,.pane.on{animation:none}.stat,.card2,.pi,.btn{transition:none}}
