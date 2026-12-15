@@ -56,6 +56,7 @@
         <button role="tab" class="mgr" data-t="mgr" aria-selected="false" hidden><svg class="ic" data-i="shield"></svg>Vedení</button>
         <button role="tab" class="mgr" data-t="menu" aria-selected="false" hidden><svg class="ic" data-i="menu"></svg>Ceník</button>
         <button role="tab" class="mgr" data-t="web" aria-selected="false" hidden><svg class="ic" data-i="web"></svg>Web</button>
+        <button role="tab" class="mgr" data-t="set" aria-selected="false" hidden><svg class="ic" data-i="set"></svg>Nastavení</button>
       </nav>
       <div class="sidecard"><small>Přihlášen jako</small><div id="sideRole"></div></div>
     </aside>
@@ -128,6 +129,18 @@
         <button type="button" class="btn" onclick="saveTeam()">Uložit</button>
       </div>
 
+      <div class="pane box mgr" id="p-set" hidden>
+        <p class="lead">Discord webhook vytvoříš v nastavení kanálu: Integrace, Webhooky, Nový webhook, Kopírovat URL. Výchozí webhook se použije pro všechna hlášení, ostatní jsou volitelné a pošlou daný typ hlášení do jiného kanálu.</p>
+        <label for="whMain">Discord webhook (výchozí)</label><input id="whMain" placeholder="https://discord.com/api/webhooks/..." autocomplete="off">
+        <div class="two"><div><label for="whSale">Tržby (volitelné)</label><input id="whSale" autocomplete="off"></div>
+        <div><label for="whShift">Docházka (volitelné)</label><input id="whShift" autocomplete="off"></div></div>
+        <label for="whOff">Žádosti o volno (volitelné)</label><input id="whOff" autocomplete="off">
+        <label for="fmIn">FiveManage API klíč (pro nahrávání obrázků)</label><input id="fmIn" type="password" autocomplete="off">
+        <p class="msg" id="setMsg" role="status"></p>
+        <button type="button" class="btn" onclick="saveSettings()">Uložit nastavení</button>
+        <button type="button" class="btn ghost" onclick="testHook()">Poslat zkušební zprávu</button>
+      </div>
+
       <div class="pane mgr" id="p-mgr" hidden>
         <p class="sub">Interní přehled pro vedení. Zaměstnanci ho nevidí. Období: od poslední výplaty.</p>
         <div class="stats" id="mgStats"></div>
@@ -181,7 +194,7 @@ var TABLE='frakce_kv';
 var WEBHOOK_FALLBACK='';
 var DEF_MENU=[{c:'Bar',n:'Koktejl The Palace',p:45},{c:'Bar',n:'Whisky 12y',p:60},{c:'Bar',n:'Pivo',p:15},{c:'Bar',n:'Šampaňské (láhev)',p:300},{c:'VIP',n:'VIP lóže / noc',p:1500},{c:'VIP',n:'Stůl s lahví',p:800},{c:'Vstup',n:'Vstupné',p:100}];
 
-var S=null,webhook='',menu=DEF_MENU,isMgr=false,draft=[],fmKey='',site=null,wd=null,tm=[],me={},dashData=null;
+var S=null,webhook='',menu=DEF_MENU,isMgr=false,draft=[],fmKey='',hooks={},site=null,wd=null,tm=[],me={},dashData=null;
 var $=function(i){return document.getElementById(i)};
 var KINDS={shift:{t:'Docházka',c:0x6fbf8b},sale:{t:'Tržba',c:0xc9a45c},off:{t:'Žádost o volno',c:0x7a1424}};
 
@@ -227,6 +240,7 @@ async function enter(){
   me=(await getKey('palace_user:'+u.id))||{};setWho();
   if(!me.ic){$('icIn').value=md.name||'';$('icModal').hidden=false;$('icIn').focus()}
   var w=await getKey('palace_webhook');webhook=(typeof w==='string'&&w)||WEBHOOK_FALLBACK;
+  var hs=await getKey('palace_webhooks');hooks=(hs&&typeof hs==='object')?hs:{};
   if(isMgr)fmKey=(await getKey('palace_fivemanage'))||'';
   await loadMenu();loadAnn();go('dash')}
 
@@ -346,6 +360,7 @@ ann:'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21a2 2 0 
 menu:'<path d="M4 6h16M4 12h16M4 18h10"/>',
 web:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
 shield:'<path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z"/>',
+set:'<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',
 star:'<path d="M12 2l3 7 7 .6-5.3 4.7 1.7 7.2L12 17.8l-6.4 3.7 1.7-7.2L2 9.6 9 9z"/>',
 moon:'<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>'};
 function icons(){document.querySelectorAll('svg.ic').forEach(function(s){s.setAttribute('viewBox','0 0 24 24');s.innerHTML=ICON[s.dataset.i]||''})}
@@ -359,7 +374,7 @@ function ago(ts){var m=Math.round((Date.now()-ts)/60000);return m<1?'právě te�
 /* navigace zaměstnanecké zóny */
 function go(t){document.querySelectorAll('#tabs button').forEach(function(b){b.setAttribute('aria-selected',b.dataset.t===t)});
   document.querySelectorAll('.pane').forEach(function(p){p.classList.toggle('on',p.id==='p-'+t)});
-  if(t==='dash')loadDash();if(t==='earn')loadEarn();if(t==='menu')startEd();if(t==='team')startTeam();if(t==='web')startWeb();if(t==='mgr')loadMgr();if(t==='off')loadMyLeave();window.scrollTo(0,0)}
+  if(t==='dash')loadDash();if(t==='earn')loadEarn();if(t==='menu')startEd();if(t==='team')startTeam();if(t==='web')startWeb();if(t==='mgr')loadMgr();if(t==='set')startSet();if(t==='off')loadMyLeave();window.scrollTo(0,0)}
 $('tabs').addEventListener('click',function(e){var b=e.target.closest('button');if(b&&b.dataset.t)go(b.dataset.t)});
 $('wInfo').addEventListener('input',function(e){var d=e.target.dataset;if(d.f)wd.info[d.x][d.f]=e.target.value});
 
@@ -406,10 +421,27 @@ async function saveIc(){var v=$('icIn').value.trim(),m=$('icMsg');m.className='m
     await setKey('palace_user:'+S.user.id,p);me=p;setWho();$('icModal').hidden=true;loadTeam()}
   catch(e){m.className='msg err';m.textContent=e.message}}
 
+/* nastavení: webhooky a FiveManage */
+function hookUrl(k){return(hooks&&hooks[k])||webhook}
+function okHook(u){return !u||/^https:\/\/([\w-]+\.)?discord(app)?\.com\/api\/webhooks\/\d+\/[\w-]+/.test(u)}
+async function startSet(){var m=await getKey('palace_webhook'),hs=(await getKey('palace_webhooks'))||{};
+  $('whMain').value=typeof m==='string'?m:'';$('whSale').value=hs.sale||'';$('whShift').value=hs.shift||'';$('whOff').value=hs.off||'';$('fmIn').value=fmKey||'';$('setMsg').textContent=''}
+async function saveSettings(){var m=$('setMsg');m.className='msg';
+  var main=$('whMain').value.trim(),hs={sale:$('whSale').value.trim(),shift:$('whShift').value.trim(),off:$('whOff').value.trim()},fm=$('fmIn').value.trim();
+  if(![main,hs.sale,hs.shift,hs.off].every(okHook)){m.className='msg err';m.textContent='Webhook musí být odkaz z Discordu (https://discord.com/api/webhooks/...).';return}
+  try{await setKey('palace_webhook',main);await setKey('palace_webhooks',hs);if(fm)await setKey('palace_fivemanage',fm);
+    webhook=main;hooks=hs;if(fm)fmKey=fm;m.className='msg ok';m.textContent='Nastavení uloženo.'}
+  catch(e){m.className='msg err';m.textContent=e.message}}
+async function testHook(){var m=$('setMsg'),u=$('whMain').value.trim();m.className='msg';
+  if(!u||!okHook(u)){m.className='msg err';m.textContent='Vlož platný výchozí webhook.';return}
+  try{var r=await fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:'The Palace',content:'Zkušební zpráva z webu The Palace. Webhook funguje.'})});
+    if(!r.ok)throw new Error('Discord odmítl zprávu ('+r.status+').');m.className='msg ok';m.textContent='Zkušební zpráva odeslána.'}
+  catch(e){m.className='msg err';m.textContent=e.message}}
+
 /* vedení */
 var mg=null;
 async function delKey(k){var r=await rest('?key=eq.'+encodeURIComponent(k),{method:'DELETE',headers:H()});if(!r.ok)throw new Error('Smazání selhalo ('+r.status+').')}
-function hook(t,c,f){if(!webhook)return;fetch(webhook,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:'The Palace',embeds:[{title:t,color:c,fields:f,timestamp:new Date().toISOString()}]})}).catch(function(){})}
+function hook(t,c,f,kind){var wu=hookUrl(kind||'off');if(!wu)return;fetch(wu,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:'The Palace',embeds:[{title:t,color:c,fields:f,timestamp:new Date().toISOString()}]})}).catch(function(){})}
 function hoursBy(sh,since){var g={},cur={};sh.slice().sort(function(a,b){return a.ts-b.ts}).forEach(function(s){
   if(s.type==='in')cur[s.uid]=s.ts;else if(cur[s.uid]){if(s.ts>=since)g[s.uid]=(g[s.uid]||0)+s.ts-cur[s.uid];cur[s.uid]=0}});return{h:g,on:cur}}
 function hrs(ms){return(ms/36e5).toFixed(1).replace('.',',')+' h'}
@@ -467,8 +499,8 @@ document.querySelectorAll('form.pane').forEach(function(f){f.addEventListener('s
       if(kind==='shift')await setKey('shift:'+Date.now()+':'+u.id,{uid:u.id,name:nm,type:fd0.get('Akce')==='Příchod'?'in':'out',pos:fd0.get('Pozice'),note:fd0.get('Poznámka'),ts:Date.now()});
       if(kind==='off'){await setKey('leave:'+Date.now()+':'+u.id,{uid:u.id,name:nm,from:fd0.get('Od'),to:fd0.get('Do'),reason:fd0.get('Důvod'),status:'pending',ts:Date.now()});loadMyLeave()}
       fd0.forEach(function(v,n){if(String(v).trim())fields.push({name:n,value:String(v).slice(0,1000),inline:n!=='Poznámka'&&n!=='Důvod'})})}
-    if(!webhook)throw new Error((kind==='sale'?'Tržba je uložena, ale webhook':'Webhook')+' není nastaven (klíč palace_webhook).');
-    var r=await fetch(webhook,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:'The Palace',embeds:[{title:k.t,color:k.c,fields:fields,timestamp:new Date().toISOString()}]})});
+    var wu=hookUrl(kind);if(!wu)throw new Error((kind==='sale'?'Tržba je uložena, ale webhook':'Webhook')+' není nastaven (vedení ho přidá v záložce Nastavení).');
+    var r=await fetch(wu,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:'The Palace',embeds:[{title:k.t,color:k.c,fields:fields,timestamp:new Date().toISOString()}]})});
     if(!r.ok)throw new Error('Discord odmítl zprávu ('+r.status+').');
     m.className='msg ok';m.textContent=kind==='sale'?'Uloženo a odesláno na Discord.':'Odesláno na Discord.';f.reset();
   }catch(er){m.className='msg err';m.textContent=er.message}
