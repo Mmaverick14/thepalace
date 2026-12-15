@@ -56,3 +56,16 @@ textarea{min-height:110px;resize:vertical}
 .ann{white-space:pre-wrap;background:var(--panel);border-left:3px solid var(--wine);padding:1.2rem 1.4rem;max-width:640px}
 @media(max-width:640px){nav a.h{display:none}.two{grid-template-columns:1fr}.hero{padding:4rem 0}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+
+/* tabulky, editor ceníku, vedení */
+[hidden]{display:none!important}
+#p-menu,#p-earn{max-width:760px}
+.tbl{width:100%;border-collapse:collapse;margin:1rem 0}
+.tbl th,.tbl td{text-align:left;padding:.65rem .5rem;border-bottom:1px solid var(--line)}
+.tbl th{color:var(--mute);font-weight:500;font-size:.88rem}
+.tbl th:nth-child(n+2),.tbl td:nth-child(n+2){text-align:right}
+.edrow{display:grid;grid-template-columns:1fr 2fr 90px 44px;gap:.5rem;margin-bottom:.5rem}
+.edrow .btn{padding:.4rem 0;text-align:center}
+.inl{display:flex;gap:.6rem;align-items:flex-end;flex-wrap:wrap;margin:1rem 0}
+.inl>div{flex:1;min-width:150px}
+@media(max-width:640px){.edrow{grid-template-columns:1fr 1fr}}
