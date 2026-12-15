@@ -20,19 +20,15 @@
 </div></header>
 
 <main id="site">
-<div class="hero"><div class="wrap">
+<div class="hero" id="hero"><div class="wrap">
   <h1>The <i>Palace</i></h1>
-  <p>Hotel, kasino a bar v srdci města. Přijďte na večer, který si budete pamatovat.</p>
+  <p id="heroP">Hotel, kasino a bar.</p>
   <div class="row"><a class="btn" href="#sluzby">Co nabízíme</a><a class="btn ghost" href="#kontakt">Rezervace</a></div>
 </div></div>
 
 <section id="sluzby"><div class="wrap">
   <h2>Služby</h2><p class="lead">Všechno pod jednou střechou. Ubytování, hra i drink.</p>
-  <div class="grid">
-    <div class="card"><h3>Hotel</h3><p>Pokoje a apartmá s vlastním servisem. Ubytování na noc, víkend nebo delší pobyt.</p></div>
-    <div class="card"><h3>Kasino</h3><p>Ruleta, blackjack a automaty. Soukromé stoly na domluvu.</p></div>
-    <div class="card"><h3>Bar a lounge</h3><p>Koktejly, whisky a živá hudba. Pořádáme soukromé akce a oslavy.</p></div>
-  </div>
+  <div class="grid" id="svcGrid"></div>
 </div></section>
 
 <section id="listek"><div class="wrap">
@@ -47,7 +43,7 @@
 
 <section id="kontakt" style="border:0"><div class="wrap">
   <h2>Kontakt a rezervace</h2>
-  <p class="lead">Napište nám přes telefon ve hře nebo se zastavte na recepci. Hledáme nové zaměstnance, přihlaste se přes telefon.</p>
+  <p class="lead" id="contactTxt"></p>
 </div></section>
 <footer><div class="wrap">© The Palace. Fiktivní podnik pro roleplay.</div></footer>
 </main>
@@ -70,7 +66,9 @@
       <button role="tab" data-t="sale" aria-selected="false">Tržba / faktura</button>
       <button role="tab" data-t="earn" aria-selected="false">Výdělky</button>
       <button role="tab" data-t="off" aria-selected="false">Žádost o volno</button>
+      <button role="tab" data-t="team" aria-selected="false">Tým</button>
       <button role="tab" class="mgr" data-t="menu" aria-selected="false" hidden>Ceník</button>
+      <button role="tab" class="mgr" data-t="web" aria-selected="false" hidden>Web</button>
     </div>
 
     <div class="pane on" id="p-ann">
@@ -115,6 +113,21 @@
       </div>
     </div>
 
+    <div class="pane" id="p-team">
+      <p class="lead" id="teamLead"></p><div id="tmRows"></div><p class="msg" id="tmMsg"></p>
+      <button type="button" class="btn" onclick="saveTeam()">Uložit</button>
+    </div>
+
+    <div class="pane mgr" id="p-web" hidden>
+      <label for="wTag">Úvodní text</label><textarea id="wTag"></textarea>
+      <label>Úvodní obrázek</label>
+      <div class="inl"><img id="wHeroImg" class="th" alt="" hidden><button type="button" class="btn ghost" onclick="upHero()">Nahrát obrázek</button><button type="button" class="btn ghost" onclick="wd.hero='';renderWeb()">Odebrat</button></div>
+      <label>Služby</label><div id="wSvc"></div>
+      <button type="button" class="btn ghost" onclick="addSvc()">Přidat službu</button>
+      <label for="wContact">Kontakt</label><textarea id="wContact"></textarea>
+      <p class="msg" id="webMsg"></p><button type="button" class="btn" onclick="saveSite()">Uložit web</button>
+    </div>
+
     <div class="pane mgr" id="p-menu" hidden>
       <p class="lead">Změny se hned projeví na webu i ve formuláři tržeb.</p>
       <div id="edRows"></div>
@@ -125,6 +138,7 @@
   </div>
 </div></main>
 
+<input type="file" id="fileIn" accept="image/*" hidden>
 <script>
 var SUPABASE_URL='https://cufbeahjechwpyvldztr.supabase.co';
 var SUPABASE_ANON_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImN1ZmJlYWhqZWNod3B5dmxkenRyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE2NjYwNjAsImV4cCI6MjEwNzI0MjA2MH0.CdFElIVzjhz6SRF__vypI8v9m3jghjtciWx62YkYCn4';
@@ -132,7 +146,7 @@ var TABLE='frakce_kv';
 var WEBHOOK_FALLBACK='';
 var DEF_MENU=[{c:'Ubytování',n:'Standardní pokoj / noc',p:250},{c:'Ubytování',n:'Apartmá / noc',p:600},{c:'Bar',n:'Koktejl The Palace',p:45},{c:'Bar',n:'Whisky 12y',p:60},{c:'Kasino',n:'Soukromý stůl',p:500}];
 
-var S=null,webhook='',menu=DEF_MENU,isMgr=false,draft=[];
+var S=null,webhook='',menu=DEF_MENU,isMgr=false,draft=[],fmKey='',site=null,wd=null,tm=[];
 var $=function(i){return document.getElementById(i)};
 var KINDS={shift:{t:'Docházka',c:0x6fbf8b},sale:{t:'Tržba',c:0xc9a45c},off:{t:'Žádost o volno',c:0x7a1424}};
 
@@ -148,8 +162,8 @@ async function getKey(key){
 async function list(prefix){
   try{var r=await rest('?select=value&key=like.'+encodeURIComponent(prefix)+'*&limit=5000',{headers:H()});
   if(!r.ok)return[];return(await r.json()).map(function(x){return val(x.value)})}catch(e){return[]}}
-async function setKey(key,value){
-  var go=function(v){return rest('?on_conflict=key',{method:'POST',headers:H({Prefer:'resolution=merge-duplicates,return=minimal'}),body:JSON.stringify({key:key,value:v})})};
+async function setKey(key,value,ign){
+  var go=function(v){return rest('?on_conflict=key',{method:'POST',headers:H({Prefer:(ign?'resolution=ignore-duplicates':'resolution=merge-duplicates')+',return=minimal'}),body:JSON.stringify({key:key,value:v})})};
   var r=await go(value);if(r.status===400||r.status===422)r=await go(JSON.stringify(value));
   if(!r.ok)throw new Error('Uložení selhalo ('+r.status+'). Zkontroluj oprávnění (RLS) v Supabase.')}
 
@@ -175,8 +189,9 @@ async function enter(){
   isMgr=role==='vedeni'||role==='admin';
   document.querySelectorAll('.mgr').forEach(function(e){e.hidden=!isMgr});
   $('who').textContent='Přihlášen: '+(md.name||u.email||'')+(isMgr?' (vedení)':'');
-  setKey('palace_user:'+u.id,{id:u.id,name:md.name||(u.email||'').split('@')[0],position:md.position||'Zaměstnanec'}).then(loadTeam,function(){});
+  setKey('palace_user:'+u.id,{id:u.id,name:(u.email||'').split('@')[0],ic:md.name||'',position:md.position||'Zaměstnanec'},true).catch(function(){});
   var w=await getKey('palace_webhook');webhook=(typeof w==='string'&&w)||WEBHOOK_FALLBACK;
+  if(isMgr)fmKey=(await getKey('palace_fivemanage'))||'';
   await loadMenu();loadAnn()}
 
 /* announcements */
@@ -191,15 +206,12 @@ async function saveAnn(){
 /* menu (public + editor) */
 async function loadMenu(){var m=await getKey('palace_menu');if(Array.isArray(m)&&m.length)menu=m;renderMenu();fillItems()}
 function renderMenu(){var g={};menu.forEach(function(i){var c=i.c||'Ostatní';(g[c]=g[c]||[]).push(i)});
-  $('menuBox').innerHTML='<ul class="menu">'+Object.keys(g).map(function(c){return '<h3>'+esc(c)+'</h3>'+g[c].map(function(i){return '<li><span>'+esc(i.n)+'</span><b>'+money(i.p)+'</b></li>'}).join('')}).join('')+'</ul>'}
+  $('menuBox').innerHTML='<ul class="menu">'+Object.keys(g).map(function(c){return '<h3>'+esc(c)+'</h3>'+g[c].map(function(i){return '<li>'+(i.img?'<img class="th" src="'+esc(i.img)+'" alt="">':'')+'<span>'+esc(i.n)+'</span><b>'+money(i.p)+'</b></li>'}).join('')}).join('')+'</ul>'}
 function fillItems(){var s=document.querySelector('#p-sale [name=pol]');if(!s)return;
   s.innerHTML=menu.map(function(i,x){return '<option value="'+x+'">'+esc(i.n)+' ('+money(i.p)+')</option>'}).join('')+'<option value="x">Jiné (vlastní částka)</option>'}
-function startEd(){draft=menu.map(function(i){return{c:i.c,n:i.n,p:i.p}});renderEd()}
-function renderEd(){$('edRows').innerHTML=draft.map(function(i,x){var a=' data-x="'+x+'" ';
-  return '<div class="edrow"><input'+a+'data-f="c" value="'+esc(i.c)+'" placeholder="Kategorie" aria-label="Kategorie"><input'+a+'data-f="n" value="'+esc(i.n)+'" placeholder="Název" aria-label="Název"><input'+a+'data-f="p" type="number" min="0" value="'+esc(i.p)+'" aria-label="Cena"><button type="button" class="btn ghost" data-del="'+x+'" aria-label="Smazat položku">×</button></div>'}).join('')}
+function startEd(){draft=menu.map(function(i){return{c:i.c,n:i.n,p:i.p,img:i.img||''}});renderEd()}
 $('edRows').addEventListener('input',function(e){var d=e.target.dataset;if(d.f)draft[d.x][d.f]=d.f==='p'?+e.target.value:e.target.value});
-$('edRows').addEventListener('click',function(e){var x=e.target.dataset.del;if(x!=null){draft.splice(+x,1);renderEd()}});
-function addItem(){draft.push({c:draft.length?draft[draft.length-1].c:'',n:'',p:0});renderEd()}
+function addItem(){draft.push({c:draft.length?draft[draft.length-1].c:'',n:'',p:0,img:''});renderEd()}
 async function saveMenu(){var m=$('edMsg');m.className='msg';
   var d=draft.filter(function(i){return String(i.n).trim()});
   try{await setKey('palace_menu',d);menu=d;renderMenu();fillItems();m.className='msg ok';m.textContent='Ceník uložen.'}
@@ -227,11 +239,68 @@ async function payout(){var m=$('earnMsg');
   try{await setKey('palace_payout',{ts:Date.now()});m.className='msg ok';m.textContent='Výplata uzavřena.';loadEarn()}
   catch(e){m.className='msg err';m.textContent=e.message}}
 
+/* FiveManage upload */
+function pickImage(cb){var f=$('fileIn');f.value='';
+  f.onchange=async function(){var file=f.files[0];if(!file)return;
+    if(!fmKey){alert('Chybí API klíč FiveManage (v databázi klíč palace_fivemanage).');return}
+    try{var fd=new FormData();fd.append('file',file);
+      var r=await fetch('https://api.fivemanage.com/api/v3/file?apiKey='+encodeURIComponent(fmKey),{method:'POST',body:fd});
+      var j=await r.json(),u=(j.data&&j.data.url)||j.url;
+      if(!r.ok||!u)throw new Error(j.error||('chyba '+r.status));cb(u)
+    }catch(e){alert('Nahrání obrázku selhalo: '+e.message)}};
+  f.click()}
+
+/* ceník: řádky s obrázkem */
+function renderEd(){$('edRows').innerHTML=draft.map(function(i,x){var a=' data-x="'+x+'" ';
+  return '<div class="edrow">'+(i.img?'<img class="th" src="'+esc(i.img)+'" alt="">':'<span class="th"></span>')+'<input'+a+'data-f="c" value="'+esc(i.c)+'" placeholder="Kategorie" aria-label="Kategorie"><input'+a+'data-f="n" value="'+esc(i.n)+'" placeholder="Název" aria-label="Název"><input'+a+'data-f="p" type="number" min="0" value="'+esc(i.p)+'" aria-label="Cena"><button type="button" class="btn ghost" data-up="'+x+'">Obrázek</button><button type="button" class="btn ghost" data-del="'+x+'" aria-label="Smazat položku">×</button></div>'}).join('')}
+$('edRows').addEventListener('click',function(e){var d=e.target.dataset;
+  if(d.del!=null){draft.splice(+d.del,1);renderEd()}
+  else if(d.up!=null)pickImage(function(u){draft[+d.up].img=u;renderEd()})});
+
+/* obsah hlavní stránky */
+var DEF_SITE={tag:'Hotel, kasino a bar v srdci města. Přijďte na večer, který si budete pamatovat.',hero:'',
+  contact:'Napište nám přes telefon ve hře nebo se zastavte na recepci. Hledáme nové zaměstnance, přihlaste se přes telefon.',
+  svc:[{t:'Hotel',d:'Pokoje a apartmá s vlastním servisem. Ubytování na noc, víkend nebo delší pobyt.',img:''},
+  {t:'Kasino',d:'Ruleta, blackjack a automaty. Soukromé stoly na domluvu.',img:''},
+  {t:'Bar a lounge',d:'Koktejly, whisky a živá hudba. Pořádáme soukromé akce a oslavy.',img:''}]};
+site=DEF_SITE;
+async function loadSite(){var s=await getKey('palace_site');if(s&&typeof s==='object'&&!Array.isArray(s))site=Object.assign({},DEF_SITE,s);renderSite()}
+function renderSite(){$('heroP').textContent=site.tag;$('contactTxt').textContent=site.contact;
+  var hb=$('hero').style;hb.backgroundImage=site.hero?'linear-gradient(rgba(22,12,18,.7),rgba(22,12,18,.92)),url("'+String(site.hero).replace(/["\\]/g,'')+'")':'';hb.backgroundSize=site.hero?'cover':'';hb.backgroundPosition='center';
+  $('svcGrid').innerHTML=site.svc.map(function(s){return '<div class="card">'+(s.img?'<img class="cimg" src="'+esc(s.img)+'" alt="">':'')+'<h3>'+esc(s.t)+'</h3><p>'+esc(s.d)+'</p></div>'}).join('')}
+function startWeb(){wd=JSON.parse(JSON.stringify(site));$('wTag').value=wd.tag;$('wContact').value=wd.contact;renderWeb()}
+function renderWeb(){var hi=$('wHeroImg');hi.src=wd.hero||'';hi.hidden=!wd.hero;
+  $('wSvc').innerHTML=wd.svc.map(function(s,x){var a=' data-x="'+x+'" ';
+  return '<div class="svrow">'+(s.img?'<img class="th" src="'+esc(s.img)+'" alt="">':'<span class="th"></span>')+'<input'+a+'data-f="t" value="'+esc(s.t)+'" placeholder="Název" aria-label="Název služby"><textarea'+a+'data-f="d" aria-label="Popis služby">'+esc(s.d)+'</textarea><button type="button" class="btn ghost" data-up="'+x+'">Obrázek</button><button type="button" class="btn ghost" data-del="'+x+'" aria-label="Smazat službu">×</button></div>'}).join('')}
+function upHero(){pickImage(function(u){wd.hero=u;renderWeb()})}
+function addSvc(){wd.svc.push({t:'',d:'',img:''});renderWeb()}
+$('wSvc').addEventListener('input',function(e){var d=e.target.dataset;if(d.f)wd.svc[d.x][d.f]=e.target.value});
+$('wSvc').addEventListener('click',function(e){var d=e.target.dataset;
+  if(d.del!=null){wd.svc.splice(+d.del,1);renderWeb()}
+  else if(d.up!=null)pickImage(function(u){wd.svc[+d.up].img=u;renderWeb()})});
+async function saveSite(){var m=$('webMsg');m.className='msg';wd.tag=$('wTag').value;wd.contact=$('wContact').value;
+  wd.svc=wd.svc.filter(function(s){return String(s.t).trim()});
+  try{await setKey('palace_site',wd);site=wd;renderSite();m.className='msg ok';m.textContent='Web uložen.'}
+  catch(e){m.className='msg err';m.textContent=e.message}}
+
+/* tým: IC jména */
+async function loadTeam(){var P=(await list('palace_user:')).filter(function(p){return p&&p.ic}),g=$('teamGrid');
+  g.innerHTML=P.length?P.map(function(p){return '<div class="card"><h3>'+esc(p.ic)+'</h3><small>'+esc(p.position||'')+'</small></div>'}).join(''):'<div class="card"><small>Tým se připravuje.</small></div>'}
+async function startTeam(){var all=await list('palace_user:');
+  tm=all.filter(function(p){return p&&p.id&&(isMgr||p.id===S.user.id)});
+  $('teamLead').textContent=isMgr?'Nastav IC jména a pozice. Kdo nemá IC jméno, se na webu nezobrazí.':'Nastav si své IC jméno. Na webu se zobrazí po uložení.';renderTm()}
+function renderTm(){$('tmRows').innerHTML=tm.map(function(p,x){var a=' data-x="'+x+'" ';
+  return '<div class="tmrow"><span class="acc">'+esc(p.name||'')+'</span><input'+a+'data-f="ic" value="'+esc(p.ic||'')+'" placeholder="IC jméno" aria-label="IC jméno"><input'+a+'data-f="position" value="'+esc(p.position||'')+'" placeholder="Pozice" aria-label="Pozice"'+(isMgr?'':' disabled')+'></div>'}).join('')}
+$('tmRows').addEventListener('input',function(e){var d=e.target.dataset;if(d.f)tm[d.x][d.f]=e.target.value});
+async function saveTeam(){var m=$('tmMsg');m.className='msg';
+  try{for(var i=0;i<tm.length;i++)await setKey('palace_user:'+tm[i].id,tm[i]);m.className='msg ok';m.textContent='Uloženo.';loadTeam()}
+  catch(e){m.className='msg err';m.textContent=e.message}}
+
 /* tabs */
 $('tabs').addEventListener('click',function(e){var t=e.target.dataset&&e.target.dataset.t;if(!t)return;
   document.querySelectorAll('#tabs button').forEach(function(b){b.setAttribute('aria-selected',b.dataset.t===t)});
   document.querySelectorAll('.pane').forEach(function(p){p.classList.toggle('on',p.id==='p-'+t)});
-  if(t==='earn')loadEarn();if(t==='menu')startEd()});
+  if(t==='earn')loadEarn();if(t==='menu')startEd();if(t==='team')startTeam();if(t==='web')startWeb()});
 
 /* forms -> (database) + discord */
 document.querySelectorAll('form.pane').forEach(function(f){f.addEventListener('submit',async function(e){
@@ -257,12 +326,10 @@ document.querySelectorAll('form.pane').forEach(function(f){f.addEventListener('s
   b.disabled=false})});
 
 /* team = registered accounts (palace_user:*) */
-async function loadTeam(){var P=await list('palace_user:'),g=$('teamGrid');
-  g.innerHTML=P.length?P.map(function(p){return '<div class="card"><h3>'+esc(p.name||'')+'</h3><small>'+esc(p.position||'')+'</small></div>'}).join(''):'<div class="card"><small>Tým se připravuje.</small></div>'}
 
 renderMenu();
 (async function(){
-  await loadMenu();loadTeam();
+  loadSite();await loadMenu();loadTeam();
   try{var s=JSON.parse(localStorage.getItem('palace_s')||'null');if(s&&s.expires_at*1000>Date.now()){S=s;enter()}}catch(e){}
 })();
 </script>
