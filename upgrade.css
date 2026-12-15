@@ -1,0 +1,56 @@
+/* ===== upgrade.css: oprava kalendáře + vylepšení ===== */
+
+/* kalendář (znovu definováno, aby fungoval i při staré cache style.css) */
+.calhead{display:flex;align-items:center;justify-content:space-between;gap:.6rem;max-width:620px;margin-bottom:1rem}
+.calhead h3{flex:1;text-align:center;font:600 1.7rem var(--serif);text-transform:capitalize;color:var(--text)}
+.calhead .btn{padding:.45rem 1rem;font-size:1.2rem;line-height:1;flex:none}
+.calwrap{display:grid;gap:1.1rem;grid-template-columns:minmax(0,3fr) minmax(0,2fr);align-items:start}
+.calgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:.4rem}
+.calgrid .wd{display:block;text-align:center;color:var(--mute);font-weight:500;font-size:.8rem;padding-bottom:.3rem}
+.cd{position:relative;aspect-ratio:1;min-width:0;background:#0c0c0c;border:1px solid var(--line);border-radius:12px;color:var(--text);font:500 1rem var(--sans);cursor:pointer;display:grid;place-items:center;transition:border-color .2s,background .2s,transform .15s}
+.cd:hover{border-color:#5c4713;transform:translateY(-2px)}
+.cd.td span{color:var(--gold2);font-weight:700;text-decoration:underline;text-underline-offset:4px}
+.cd.mine{background:rgba(53,201,138,.14);border-color:#1f5a41}
+.cd.sel{border-color:var(--gold);box-shadow:0 0 0 2px rgba(217,165,33,.3)}
+.cd[data-h="1"]{background:rgba(217,165,33,.07)}
+.cd[data-h="2"]{background:rgba(217,165,33,.15)}
+.cd[data-h="3"]{background:rgba(217,165,33,.26)}
+.cd.mine[data-h]{background:rgba(53,201,138,.2)}
+.cd em{position:absolute;right:6px;bottom:4px;font:600 .7rem var(--sans);font-style:normal;color:#16110a;background:var(--gold);border-radius:999px;min-width:18px;padding:0 5px;text-align:center}
+.callegend{display:flex;gap:1rem;flex-wrap:wrap;color:var(--mute);font-size:.82rem;margin-top:1rem}
+.callegend i{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:.4rem;vertical-align:-1px;border:1px solid var(--line)}
+@media(max-width:900px){.calwrap{grid-template-columns:1fr}.cd{font-size:.9rem;border-radius:10px}}
+
+/* pozice v týmu */
+.tmrow select{cursor:pointer;appearance:none;-webkit-appearance:none;padding-right:2rem;
+ background:#0c0c0c url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23d9a521' stroke-width='1.8'/%3E%3C/svg%3E") no-repeat right .8rem center}
+.tmrow select:disabled{opacity:.6;cursor:not-allowed}
+.tmrow{padding:.4rem 0;border-bottom:1px solid var(--line)}
+
+/* ukazatel scrollu + tlačítko nahoru */
+#prog{position:fixed;top:0;left:0;height:3px;width:0;background:linear-gradient(90deg,var(--gold3),var(--gold2));z-index:30;transition:width .1s}
+#toTop{position:fixed;right:1.2rem;bottom:1.2rem;width:46px;height:46px;border-radius:50%;border:1px solid var(--gold);background:var(--panel);color:var(--gold);font-size:1.3rem;cursor:pointer;opacity:0;pointer-events:none;transform:translateY(10px);transition:.25s;z-index:15}
+#toTop.on{opacity:1;pointer-events:auto;transform:none}
+#toTop:hover{background:var(--gold);color:#16110a}
+
+/* odhalení při scrollu */
+.rv{opacity:0;transform:translateY(22px);transition:opacity .7s ease,transform .7s ease}
+.rv.in{opacity:1;transform:none}
+
+/* aktivní odkaz v menu webu */
+.pub nav a:not(.btn).act{color:var(--gold2)}
+.pub nav a:not(.btn){position:relative}
+.pub nav a:not(.btn).act::after{content:"";position:absolute;left:0;right:0;bottom:-6px;height:2px;background:var(--gold);border-radius:2px}
+
+/* hero: jiskry */
+.spark{position:absolute!important;width:3px;height:3px;border-radius:50%;background:var(--gold2);opacity:0;animation:tw 4s ease-in-out infinite;z-index:0}
+@keyframes tw{0%,100%{opacity:0;transform:translateY(0)}50%{opacity:.9;transform:translateY(-14px)}}
+
+/* portál: hodiny a drobnosti */
+#today{font-variant-numeric:tabular-nums}
+.quick .btn{display:inline-flex;align-items:center;gap:.4rem}
+.card2 .lrow:hover{background:rgba(217,165,33,.04)}
+#tabs button[aria-selected=true]::after{content:"";margin-left:auto;width:6px;height:6px;border-radius:50%;background:var(--gold)}
+.exp{margin-left:.6rem}
+
+@media(prefers-reduced-motion:reduce){.rv{opacity:1;transform:none;transition:none}.spark{animation:none}}
